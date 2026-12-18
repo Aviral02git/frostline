@@ -1,0 +1,95 @@
+{
+  "site": "Hissar, Haryana",
+  "station": "IN006031000",
+  "station_name": "Hissar",
+  "tune_winters": [
+    "2019-20",
+    "2020-21",
+    "2021-22"
+  ],
+  "test_winters": [
+    "2022-23",
+    "2023-24",
+    "2024-25"
+  ],
+  "tune_nights": 330,
+  "test_nights": 323,
+  "bias_correction_c": 2.14,
+  "thresholds": {
+    "4.0": {
+      "cold_nights_test": 41,
+      "rules": {
+        "raw_forecast": {
+          "tp": 9,
+          "fp": 4,
+          "fn": 32,
+          "tn": 278,
+          "pod": 0.22,
+          "far": 0.308,
+          "csi": 0.2,
+          "cold_nights": 41
+        },
+        "bias_corrected_forecast": {
+          "tp": 32,
+          "fp": 22,
+          "fn": 9,
+          "tn": 260,
+          "pod": 0.78,
+          "far": 0.407,
+          "csi": 0.508,
+          "cold_nights": 41
+        },
+        "frostline": {
+          "tp": 30,
+          "fp": 15,
+          "fn": 11,
+          "tn": 267,
+          "pod": 0.732,
+          "far": 0.333,
+          "csi": 0.536,
+          "cold_nights": 41
+        }
+      }
+    },
+    "3.0": {
+      "cold_nights_test": 20,
+      "rules": {
+        "raw_forecast": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 18,
+          "tn": 303,
+          "pod": 0.1,
+          "far": 0.0,
+          "csi": 0.1,
+          "cold_nights": 20
+        },
+        "bias_corrected_forecast": {
+          "tp": 15,
+          "fp": 21,
+          "fn": 5,
+          "tn": 282,
+          "pod": 0.75,
+          "far": 0.583,
+          "csi": 0.366,
+          "cold_nights": 20
+        },
+        "frostline": {
+          "tp": 12,
+          "fp": 9,
+          "fn": 8,
+          "tn": 294,
+          "pod": 0.6,
+          "far": 0.429,
+          "csi": 0.414,
+          "cold_nights": 20
+        }
+      }
+    }
+  },
+  "mae_test": {
+    "raw_forecast": 1.99,
+    "bias_corrected_forecast": 1.18,
+    "frostline": 1.06
+  }
+}
