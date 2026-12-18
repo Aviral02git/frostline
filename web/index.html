@@ -106,7 +106,18 @@
   </footer>
 </div>
 <script>
-fetch('./state.json', {cache: 'no-store'}).then(r => r.json()).then(s => {
+async function loadState() {
+  // On S3 the data comes from the API; locally it is the file next to this page.
+  try {
+    const cfg = await fetch('./config.json', {cache: 'no-store'});
+    if (cfg.ok) {
+      const {apiUrl} = await cfg.json();
+      if (apiUrl) return (await fetch(apiUrl, {cache: 'no-store'})).json();
+    }
+  } catch (e) { /* no config on the local demo */ }
+  return (await fetch('./state.json', {cache: 'no-store'})).json();
+}
+loadState().then(s => {
   const t = s.tonight;
   document.getElementById('place').textContent = s.site.name;
   document.getElementById('generated').textContent = 'generated ' + s.generated_at.replace('T', ' ');

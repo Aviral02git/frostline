@@ -12,29 +12,11 @@ import os
 from datetime import datetime, timedelta
 
 from .advisory import build as build_advisory
-from .approval import ApprovalStore
 from .config import Site
 from .decision import decide
 from .features import night_features
 from .model import RidgeModel
 from .sources import to_hourly_map
-
-STATE_PATH = "web/state.json"
-ALERTS_PATH = "data/alerts.json"
-
-
-def _load_alerts() -> dict:
-    if os.path.exists(ALERTS_PATH):
-        with open(ALERTS_PATH) as f:
-            return json.load(f)
-    return {"sent": []}
-
-
-def _save_alerts(data: dict) -> None:
-    os.makedirs("data", exist_ok=True)
-    with open(ALERTS_PATH, "w") as f:
-        json.dump(data, f, indent=2)
-
 
 def outlook(hourly: dict, site: Site, model: RidgeModel, nights: int = 5,
             start: datetime | None = None) -> list[dict]:
@@ -60,7 +42,7 @@ def outlook(hourly: dict, site: Site, model: RidgeModel, nights: int = 5,
     return rows
 
 
-def run(site: Site, rows: list[dict], model: RidgeModel, store: ApprovalStore,
+def run(site: Site, rows: list[dict], model: RidgeModel, store,
         source: str = "live", now: datetime | None = None) -> dict:
     now = now or datetime.now()
     hourly = to_hourly_map(rows)
@@ -73,8 +55,7 @@ def run(site: Site, rows: list[dict], model: RidgeModel, store: ApprovalStore,
                       site.threshold_c, tonight["features"])
     advisory = build_advisory(decision, site.name)
 
-    alerts = _load_alerts()
-    already = any(a["night"] == decision.night for a in alerts["sent"])
+    already = store.alerted_for(decision.night)
     action = "none"
     request = None
     if decision.level == "warning":
@@ -87,13 +68,12 @@ def run(site: Site, rows: list[dict], model: RidgeModel, store: ApprovalStore,
             )
             action = "approval_requested"
         else:
-            alerts["sent"].append({
+            store.add_alert({
                 "night": decision.night,
                 "sent_at": now.isoformat(timespec="seconds"),
                 "level": decision.level,
                 "predicted_min_c": decision.predicted_min_c,
             })
-            _save_alerts(alerts)
             action = "alert_sent"
 
     state = {
@@ -115,9 +95,7 @@ def run(site: Site, rows: list[dict], model: RidgeModel, store: ApprovalStore,
         "action": action,
         "approval": request,
         "pending_approvals": store.pending(),
-        "alerts_sent": alerts["sent"][-10:],
+        "alerts_sent": store.alerts()[-10:],
     }
-    os.makedirs("web", exist_ok=True)
-    with open(STATE_PATH, "w") as f:
-        json.dump(state, f, indent=2, ensure_ascii=False)
+    store.save_state(state)
     return state

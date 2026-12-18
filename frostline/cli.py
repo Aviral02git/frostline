@@ -13,7 +13,7 @@ import os
 import sys
 from datetime import datetime, timedelta
 
-from .approval import ApprovalStore
+from .store import FileStore
 from .config import DEFAULT_SITE
 from .model import RidgeModel
 from .service import run
@@ -52,15 +52,15 @@ def _print_state(state: dict) -> None:
 
 
 def main(argv: list[str]) -> int:
-    store = ApprovalStore()
+    store = FileStore()
     cmd = argv[1] if len(argv) > 1 else "demo"
     site = DEFAULT_SITE
     model = RidgeModel.load("model.json")
 
     if cmd in ("demo", "demo-gate"):
         # a replay is a fresh scenario: forget alerts sent for the replayed night
-        if os.path.exists("data/alerts.json"):
-            os.remove("data/alerts.json")
+        if os.path.exists("data/store.json"):
+            os.remove("data/store.json")
         rows, meta = load_replay("data/replay_night.json")
         print(f"\n{meta['label']}")
         evening = datetime.fromisoformat(meta["night"] + "T18:00") - timedelta(days=1)

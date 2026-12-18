@@ -107,10 +107,12 @@ How it is measured, fixed before the first run:
 
 ## Deployment status
 
-The AWS path is written, not deployed. There is no AWS account connected to this project yet, so the template in
-`infra/template.yaml` has not been run: `sam build && sam deploy --guided` is the single command that puts the
-scheduled job, the table, the topic and the API up. Until then the local run is the same code path with the
-storage swapped for a JSON file, which is why the demo can be shown without claiming anything that is not running.
+The AWS path is code plus one command: `python3 deploy.py` creates the table, the topic, the execution role, both
+functions, the HTTP API, the schedule and the dashboard bucket, and `python3 deploy.py --dry-run` prints the plan
+without creating anything. Everything it creates sits inside the always-free allowance at this size: no EC2, no
+NAT, no RDS, nothing billed by the hour. `infra/template.yaml` is the same stack as a SAM template if you prefer
+that route. The local run is the same code path with the storage swapped for a JSON file (`frostline/store.py`),
+which is why the demo can be shown without claiming anything that is not running.
 
 ## Run it
 
@@ -120,6 +122,7 @@ make test        # 10 tests
 make evaluate    # rebuild the benchmark tables
 make run         # live forecast for Hissar tonight
 make serve       # dashboard at http://localhost:8000
+python3 deploy.py --dry-run   # what the AWS deploy would create
 ```
 
 Python 3.10+, standard library only. No keys needed for anything above; the Hindi advisory uses a model only if
@@ -144,11 +147,12 @@ frostline/
   model.py             ridge regression, in plain Python
   decision.py          warning / watch / clear, and the reasons
   advisory.py          Hindi advisory; model output checked against the allowed numbers
-  approval.py          the gate: re-alerts and threshold changes need a person
+  store.py             one interface, two homes: JSON files locally, DynamoDB on AWS
   service.py           one nightly run
   cli.py               demo / run / evaluate / approve / reject
   aws/                 Lambda handlers for the scheduled job and the dashboard API
-infra/template.yaml    EventBridge + Lambda + DynamoDB + SNS + S3
+deploy.py              one command: DynamoDB + SNS + IAM + Lambda + HTTP API + EventBridge + S3
+infra/template.yaml    the same stack as a SAM template
 web/                   the dashboard and the state it renders
 tests/                 10 tests, including the benchmark's own regression guard
 ```

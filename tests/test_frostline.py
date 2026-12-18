@@ -21,7 +21,7 @@ sys.path.insert(0, ROOT)
 
 import evaluate
 from frostline.advisory import build as build_advisory, template
-from frostline.approval import ApprovalStore
+from frostline.store import FileStore
 from frostline.config import DEFAULT_SITE, FEATURES
 from frostline.decision import decide
 from frostline.features import build_nights, night_features, winter_of
@@ -100,7 +100,7 @@ class AdvisoryTest(unittest.TestCase):
 
 class RunTest(unittest.TestCase):
     def _run(self, store_path: str, rows, meta):
-        store = ApprovalStore(store_path)
+        store = FileStore(store_path)
         evening = datetime.fromisoformat(meta["night"] + "T18:00")
         from datetime import timedelta
         model = RidgeModel.load(os.path.join(ROOT, "model.json"))

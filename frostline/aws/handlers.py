@@ -17,19 +17,11 @@ import json
 import os
 from datetime import datetime, timezone
 
-from ..approval import ApprovalStore
+from ..store import DynamoStore
 from ..config import DEFAULT_SITE
 from ..model import RidgeModel
 from ..service import run
 from ..sources import fetch_forecast
-
-STATE_ITEM = "state#latest"
-
-
-def _table():
-    import boto3
-    return boto3.resource("dynamodb").Table(os.environ["FROST_TABLE"])
-
 
 def _sns():
     import boto3
@@ -40,15 +32,8 @@ def nightly(event=None, context=None) -> dict:
     site = DEFAULT_SITE
     model = RidgeModel.load(os.environ.get("MODEL_PATH", "model.json"))
     rows = fetch_forecast(site, days=7)
-    store = ApprovalStore(os.environ.get("APPROVALS_PATH", "/tmp/approvals.json"))
+    store = DynamoStore()
     state = run(site, rows, model, store, source="scheduled run")
-
-    table = _table()
-    table.put_item(Item={
-        "id": STATE_ITEM,
-        "generated_at": state["generated_at"],
-        "payload": json.dumps(state, ensure_ascii=False),
-    })
 
     published = False
     if state["action"] == "alert_sent":
@@ -64,21 +49,21 @@ def nightly(event=None, context=None) -> dict:
 
 
 def api(event=None, context=None) -> dict:
-    table = _table()
-    item = table.get_item(Key={"id": STATE_ITEM}).get("Item")
-    if not item:
+    state = DynamoStore().latest_state()
+    if not state:
         return {"statusCode": 404, "body": json.dumps({"error": "no run yet"})}
     return {
         "statusCode": 200,
-        "headers": {"content-type": "application/json", "cache-control": "no-store"},
-        "body": item["payload"],
+        "headers": {"content-type": "application/json", "cache-control": "no-store",
+                    "access-control-allow-origin": "*"},
+        "body": json.dumps(state, ensure_ascii=False),
     }
 
 
 def approve(event=None, context=None) -> dict:
     """Approve or reject a pending request. Called by a person, not a schedule."""
     body = json.loads((event or {}).get("body") or "{}")
-    store = ApprovalStore(os.environ.get("APPROVALS_PATH", "/tmp/approvals.json"))
+    store = DynamoStore()
     request_id = body.get("id")
     approved = bool(body.get("approved"))
     if not request_id:
