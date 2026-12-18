@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+data/approvals.json
+data/alerts.json
+web/state.json
+.DS_Store
