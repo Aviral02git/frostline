@@ -3,7 +3,7 @@
 **Tonight's frost warning for one field, calibrated to the station on the ground, in Hindi, before the damage is done.**
 
 Demo (offline, one command, about a second): `make demo` — replays a real night from a winter the model never saw.
-Live run: `make run` — fetches tonight's forecast for Hissar, Haryana and writes the same report.
+With a network connection: `make run` fetches tonight's forecast for Hissar, Haryana and writes the same report.
 
 The number, on three winters the model never saw (323 nights, 41 of them at or below 4 °C at the Hissar station):
 the raw forecast number caught **9 of 41**. FrostLine caught **30**, with 15 false alarms instead of 22 for a
@@ -43,10 +43,10 @@ changing the frost threshold, creates an **approval request** that a person has 
 | Criterion | Where it is |
 | --- | --- |
 | Idea and impact | One field, one night, one number the farmer acts on. The gap between the app's number and the field's number is the whole product (`frostline/decision.py`). |
-| Built on AWS | The nightly job is an EventBridge schedule → Lambda → DynamoDB + SNS; the dashboard is static on S3. `infra/template.yaml` deploys it; `frostline/aws/` holds the handlers. The same handlers run locally, which is how the demo is honest without a deployed account. |
+| Built on AWS | The nightly job is written as EventBridge schedule → Lambda → DynamoDB + SNS, with the dashboard as a static S3 site: `frostline/aws/` holds the handlers, `deploy.py` creates the stack and `infra/template.yaml` is the same stack in SAM. It is not deployed; the handlers and the local CLI call the same `service.run`. |
 | Design and usability | One screen: tonight's level, the two numbers side by side, the advisory in Hindi, the next four nights, and why (`web/index.html`). |
 | The execution | `make demo` runs end to end in about a second, offline. `make test` runs 10 tests, including one that fails if the model stops beating the raw forecast on the held-out winters. |
-| The demo video | A replay of 17 December 2024: app says 5.2 °C, FrostLine says 3.3 °C, station recorded 1.6 °C. |
+| The demo video | Under three minutes, built around one replay of 17 December 2024: the app said 5.2 °C, FrostLine said 3.3 °C, the station recorded 1.6 °C. |
 
 ## The benchmark, in full
 
@@ -105,14 +105,18 @@ How it is measured, fixed before the first run:
 - On very clear, very calm nights the model still runs warm: 17 December 2024 it predicted 3.3 °C against an
   observed 1.6 °C. It warned, but by less than the night deserved.
 
-## Deployment status
+## Deployment status: not deployed
 
-The AWS path is code plus one command: `python3 deploy.py` creates the table, the topic, the execution role, both
-functions, the HTTP API, the schedule and the dashboard bucket, and `python3 deploy.py --dry-run` prints the plan
-without creating anything. Everything it creates sits inside the always-free allowance at this size: no EC2, no
-NAT, no RDS, nothing billed by the hour. `infra/template.yaml` is the same stack as a SAM template if you prefer
-that route. The local run is the same code path with the storage swapped for a JSON file (`frostline/store.py`),
-which is why the demo can be shown without claiming anything that is not running.
+**This project is not running on AWS.** There is no live URL. The demo runs locally, with one command and no
+network.
+
+The AWS path is written and included, and has not been run: `deploy.py` creates the table, the topic, the execution
+role, both functions, the HTTP API, the schedule and the dashboard bucket, and `python3 deploy.py --dry-run` prints
+that plan without creating anything. `infra/template.yaml` is the same stack as a SAM template. Nothing it would
+create bills by the hour at this size (no EC2, no NAT, no RDS), but it is a plan, not a deployment.
+
+The local run is the same service code with the store swapped for JSON files (`frostline/store.py`), which is why
+the demo can be shown without claiming anything that is not running.
 
 ## Run it
 
