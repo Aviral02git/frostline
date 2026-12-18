@@ -1,0 +1,146 @@
+# FrostLine
+
+**Tonight's frost warning for one field, calibrated to the station on the ground, in Hindi, before the damage is done.**
+
+Demo (offline, one command, about a second): `make demo` — replays a real night from a winter the model never saw.
+Live run: `make run` — fetches tonight's forecast for Hissar, Haryana and writes the same report.
+
+The number, on three winters the model never saw (323 nights, 41 of them at or below 4 °C at the Hissar station):
+the raw forecast number caught **9 of 41**. FrostLine caught **30**, with 15 false alarms instead of 22 for a
+single-bias-corrected forecast. Average error predicting the station's minimum: **1.06 °C vs 1.99 °C** for the raw forecast.
+
+---
+
+## What it does
+
+A farmer in Hissar reads 5 °C on a weather app and does nothing. The field drops to 1.6 °C and the crop is gone.
+FrostLine does four things, in this order:
+
+1. **Reads tonight's forecast** for the field's coordinates (Open-Meteo, hourly, local time).
+2. **Predicts what the station will actually read**, not what the forecast grid says. A ridge model over six
+   evening-before features — forecast minimum, minimum dew point, wind, cloud, humidity, and how far the
+   temperature is forecast to fall after 6 pm — trained on earlier winters at that station.
+3. **Decides in code.** `warning` at or below 4 °C (the cold-wave level for the plains), `watch` within 1.5 °C,
+   `clear` otherwise. The decision is a comparison, not a model's opinion.
+4. **Writes the advisory.** A language model turns the decision into three sentences of rural Hindi. It is given
+   the numbers and told not to change the decision; anything it returns is rejected if it contains a number that
+   was not passed in, and the deterministic template is used instead. The output says which of the two produced it.
+
+The dashboard shows tonight, the next four nights, why the decision came out the way it did, and every alert sent.
+
+## Why this is not just "the forecast, again"
+
+The forecast grid and the field do not read the same number. At Hissar the grid runs about 2 °C warmer than the
+station, and on clear, calm nights the gap gets wider — exactly the nights that frost. FrostLine learns the gap and
+the conditions that widen it.
+
+A second thing is guarded: an alert for a night is sent once. Warning the same field twice for the same night, or
+changing the frost threshold, creates an **approval request** that a person has to approve (`make approvals`,
+`make approve ID=<id>`). Nothing re-alerts or reconfigures itself.
+
+## Judging criteria → where it lives
+
+| Criterion | Where it is |
+| --- | --- |
+| Idea and impact | One field, one night, one number the farmer acts on. The gap between the app's number and the field's number is the whole product (`frostline/decision.py`). |
+| Built on AWS | The nightly job is an EventBridge schedule → Lambda → DynamoDB + SNS; the dashboard is static on S3. `infra/template.yaml` deploys it; `frostline/aws/` holds the handlers. The same handlers run locally, which is how the demo is honest without a deployed account. |
+| Design and usability | One screen: tonight's level, the two numbers side by side, the advisory in Hindi, the next four nights, and why (`web/index.html`). |
+| The execution | `make demo` runs end to end in about a second, offline. `make test` runs 10 tests, including one that fails if the model stops beating the raw forecast on the held-out winters. |
+| The demo video | A replay of 17 December 2024: app says 5.2 °C, FrostLine says 3.3 °C, station recorded 1.6 °C. |
+
+## The benchmark, in full
+
+`make evaluate` rebuilds `results/benchmark.md` from the cached data.
+
+| rule | mean absolute error (C) |
+| --- | --- |
+| raw forecast | 1.99 |
+| bias corrected forecast | 1.18 |
+| frostline | 1.06 |
+
+**Threshold 4.0 °C — 41 cold nights in the held-out winters**
+
+| rule | caught | false alarms | missed | POD | FAR | CSI |
+| --- | --- | --- | --- | --- | --- | --- |
+| raw forecast | 9 | 4 | 32 | 0.22 | 0.31 | 0.20 |
+| bias corrected forecast | 32 | 22 | 9 | 0.78 | 0.41 | 0.51 |
+| frostline | 30 | 15 | 11 | 0.73 | 0.33 | 0.54 |
+
+**Threshold 3.0 °C — 20 cold nights in the held-out winters**
+
+| rule | caught | false alarms | missed | POD | FAR | CSI |
+| --- | --- | --- | --- | --- | --- | --- |
+| raw forecast | 2 | 0 | 18 | 0.10 | 0.00 | 0.10 |
+| bias corrected forecast | 15 | 21 | 5 | 0.75 | 0.58 | 0.37 |
+| frostline | 12 | 9 | 8 | 0.60 | 0.43 | 0.41 |
+
+How it is measured, fixed before the first run:
+
+- **Target**: the observed daily minimum at station IN006031000 (Hissar), from NOAA GHCN-Daily. The label never
+  comes from the same source as the features.
+- **Features**: Open-Meteo hourly values for the same coordinates, over the night window 18:00 → 08:00.
+- **Split by date**: fitted on 2019-20, 2020-21, 2021-22; reported only on 2022-23, 2023-24, 2024-25.
+- **Threshold** 4.0 °C chosen before the first run and not tuned afterwards. 3.0 °C is reported as a second row.
+- **Baselines**: the raw forecast number (what a farmer reads), and the same number after one constant bias
+  correction (a fairer strawman). Both are on the same nights.
+
+### What the numbers do not say
+
+- The labels are **observed air temperature at a station**, not frost measured at crop height. A screen reading of
+  4 °C can mean a frozen leaf or a fine one. FrostLine is a cold-risk tool, not a frost instrument.
+- The features are **reanalysis standing in for a forecast**. In production the tool reads the live forecast API;
+  for past nights no forecast archive exists, so reanalysis is used and it is a perfect-prognosis input. Part of the
+  gain over the raw number is reanalysis bias, which is why the bias-corrected baseline is printed next to it.
+- One station, three held-out winters, 41 cold nights. This is enough to show the tool works and not enough to
+  promise it will work in another district. Running `fetch_data.py` with another GHCN station and coordinates is
+  the way to find out.
+- On very clear, very calm nights the model still runs warm: 17 December 2024 it predicted 3.3 °C against an
+  observed 1.6 °C. It warned, but by less than the night deserved.
+
+## Deployment status
+
+The AWS path is written, not deployed. There is no AWS account connected to this project yet, so the template in
+`infra/template.yaml` has not been run: `sam build && sam deploy --guided` is the single command that puts the
+scheduled job, the table, the topic and the API up. Until then the local run is the same code path with the
+storage swapped for a JSON file, which is why the demo can be shown without claiming anything that is not running.
+
+## Run it
+
+```bash
+make demo        # replay a real night offline, about a second
+make test        # 10 tests
+make evaluate    # rebuild the benchmark tables
+make run         # live forecast for Hissar tonight
+make serve       # dashboard at http://localhost:8000
+```
+
+Python 3.10+, standard library only. No keys needed for anything above; the Hindi advisory uses a model only if
+`GROQ_API_KEY` is set, and says `template` in its output when it does not.
+
+## What was built when
+
+Nothing existed before **17 December 2026, 08:00 IST**. This repository was created inside the Winter Hacks window:
+the data pipeline, the benchmark, the model, the decision and approval logic, the dashboard and the tests were all
+written on 18 December 2026. The two data files in `data/` are downloaded observations and reanalysis for
+2019–2025, not project code.
+
+## Layout
+
+```
+fetch_data.py          download GHCN observations + Open-Meteo hours, and cut the replay night
+evaluate.py            the benchmark: split by winter, fit, score three rules, write results/
+model.json             the fitted weights, so a run needs no training
+frostline/
+  config.py            the site, the threshold, the feature list
+  features.py          hourly weather -> one row per night
+  model.py             ridge regression, in plain Python
+  decision.py          warning / watch / clear, and the reasons
+  advisory.py          Hindi advisory; model output checked against the allowed numbers
+  approval.py          the gate: re-alerts and threshold changes need a person
+  service.py           one nightly run
+  cli.py               demo / run / evaluate / approve / reject
+  aws/                 Lambda handlers for the scheduled job and the dashboard API
+infra/template.yaml    EventBridge + Lambda + DynamoDB + SNS + S3
+web/                   the dashboard and the state it renders
+tests/                 10 tests, including the benchmark's own regression guard
+```
