@@ -121,6 +121,12 @@ What runs there, in the `frostline-app` CloudFormation stack (region `ap-southea
 | SNS `frostline-app-AlertTopic` | carries a warning. No subscriber is attached yet, so nothing is mailed; adding one is a subscription, not a deploy |
 | S3 `frostline-app-dashboardbucket` | the static dashboard and the `state.json` the run publishes next to it |
 
+The page offers ten districts across Haryana, Punjab, Uttar Pradesh and Madhya Pradesh. Each one carries its own
+calibrated model, built once by `scripts/build_districts.py` from the nearest GHCN station with usable history, and
+the page says which station that is and how far away it sits. A district whose station is too far, or whose
+held-out winters hold too few cold nights to say anything, is left out with the reason recorded in
+`data/districts.json` rather than shown with a number that means nothing.
+
 The deployed function reads the **live forecast**, so the numbers on that page are tonight's, not a replay. The
 replay path (`FROSTLINE_MODE=replay`) is still there for the offline demo, and it anchors to the night the recording
 covers, so it answers the same on any day.

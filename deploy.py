@@ -51,9 +51,10 @@ def build_zip(path: str = "build/lambda.zip") -> str:
                 full = os.path.join(folder, name)
                 z.write(full, os.path.relpath(full, ROOT))
         z.write(os.path.join(ROOT, "model.json"), "model.json")
-        replay = os.path.join(ROOT, "data", "replay_night.json")
-        if os.path.exists(replay):
-            z.write(replay, "data/replay_night.json")
+        for name in ("replay_night.json", "districts.json"):
+            extra = os.path.join(ROOT, "data", name)
+            if os.path.exists(extra):
+                z.write(extra, f"data/{name}")
     return path
 
 

@@ -1,0 +1,729 @@
+{
+  "source": "scripts/build_districts.py",
+  "districts": [
+    {
+      "district": "Hisar",
+      "state": "Haryana",
+      "lat": 29.154,
+      "lon": 75.723,
+      "usable": true,
+      "station": "Hissar",
+      "station_id": "IN006031000",
+      "distance_km": 1.8,
+      "station_years": "1957-2025",
+      "model": {
+        "features": [
+          "tmin_fc",
+          "tdmin_fc",
+          "wind_mean",
+          "cloud_mean",
+          "rh_mean",
+          "drop"
+        ],
+        "weights": [
+          16.45462365591401,
+          9.162137476223865,
+          -0.6820179071668968,
+          0.050863649578931545,
+          0.045337333421377884,
+          1.5865299953937815,
+          0.4196738406247284
+        ],
+        "mean": [
+          18.61182795698925,
+          12.257096774193549,
+          8.455132616487456,
+          23.67448028673835,
+          67.0994265232975,
+          7.5005376344086025
+        ],
+        "scale": [
+          8.031251451945685,
+          7.365207233526107,
+          2.6068977453239994,
+          28.78488338050548,
+          20.753261341339794,
+          2.71679953455334
+        ]
+      },
+      "benchmark": {
+        "held_out_nights": 943,
+        "cold_nights": 41,
+        "frostline": {
+          "caught": 30,
+          "false_alarms": 19,
+          "cold_nights": 41,
+          "mae_c": 1.2
+        },
+        "raw_forecast": {
+          "caught": 9,
+          "false_alarms": 4,
+          "cold_nights": 41,
+          "mae_c": 1.61
+        },
+        "bias_corrected": {
+          "caught": 32,
+          "false_alarms": 20,
+          "cold_nights": 41,
+          "mae_c": 1.25
+        }
+      }
+    },
+    {
+      "district": "Sirsa",
+      "state": "Haryana",
+      "lat": 29.535,
+      "lon": 75.029,
+      "usable": true,
+      "station": "Hissar",
+      "station_id": "IN006031000",
+      "distance_km": 79.6,
+      "station_years": "1957-2025",
+      "model": {
+        "features": [
+          "tmin_fc",
+          "tdmin_fc",
+          "wind_mean",
+          "cloud_mean",
+          "rh_mean",
+          "drop"
+        ],
+        "weights": [
+          16.45462365591401,
+          9.162137476223865,
+          -0.6820179071668968,
+          0.050863649578931545,
+          0.045337333421377884,
+          1.5865299953937815,
+          0.4196738406247284
+        ],
+        "mean": [
+          18.61182795698925,
+          12.257096774193549,
+          8.455132616487456,
+          23.67448028673835,
+          67.0994265232975,
+          7.5005376344086025
+        ],
+        "scale": [
+          8.031251451945685,
+          7.365207233526107,
+          2.6068977453239994,
+          28.78488338050548,
+          20.753261341339794,
+          2.71679953455334
+        ]
+      },
+      "benchmark": {
+        "held_out_nights": 943,
+        "cold_nights": 41,
+        "frostline": {
+          "caught": 30,
+          "false_alarms": 19,
+          "cold_nights": 41,
+          "mae_c": 1.2
+        },
+        "raw_forecast": {
+          "caught": 9,
+          "false_alarms": 4,
+          "cold_nights": 41,
+          "mae_c": 1.61
+        },
+        "bias_corrected": {
+          "caught": 32,
+          "false_alarms": 20,
+          "cold_nights": 41,
+          "mae_c": 1.25
+        }
+      }
+    },
+    {
+      "district": "Karnal",
+      "state": "Haryana",
+      "lat": 29.69197,
+      "lon": 76.98448,
+      "usable": false,
+      "station": "Ambala",
+      "station_id": "IN006012800",
+      "distance_km": 79.6,
+      "why": "Ambala saw only 2 cold nights in the held-out winters, too few to claim a score"
+    },
+    {
+      "district": "Rohtak",
+      "state": "Haryana",
+      "lat": 28.89447,
+      "lon": 76.58917,
+      "usable": false,
+      "station": "New Delhi/Palam",
+      "station_id": "IN022023000",
+      "distance_km": 63.0,
+      "why": "New Delhi/Palam saw only 0 cold nights in the held-out winters, too few to claim a score"
+    },
+    {
+      "district": "Bathinda",
+      "state": "Punjab",
+      "lat": 30.207,
+      "lon": 74.939,
+      "usable": true,
+      "station": "Ganganagar",
+      "station_id": "IN019120700",
+      "distance_km": 103.5,
+      "station_years": "1961-2026",
+      "model": {
+        "features": [
+          "tmin_fc",
+          "tdmin_fc",
+          "wind_mean",
+          "cloud_mean",
+          "rh_mean",
+          "drop"
+        ],
+        "weights": [
+          18.362651933701613,
+          8.864022365840011,
+          -0.3593534469901835,
+          -0.3463411568859714,
+          -0.012801698064452487,
+          0.5712879074689061,
+          0.7120005419105745
+        ],
+        "mean": [
+          18.114917127071823,
+          11.792154696132597,
+          8.497996316758748,
+          18.891786372007367,
+          65.40611418047882,
+          8.256132596685083
+        ],
+        "scale": [
+          8.298431497856917,
+          7.313548639328655,
+          2.3238671041978556,
+          26.56656575977908,
+          19.729918248594753,
+          2.802573494551547
+        ]
+      },
+      "benchmark": {
+        "held_out_nights": 958,
+        "cold_nights": 4,
+        "frostline": {
+          "caught": 3,
+          "false_alarms": 11,
+          "cold_nights": 4,
+          "mae_c": 1.2
+        },
+        "raw_forecast": {
+          "caught": 3,
+          "false_alarms": 16,
+          "cold_nights": 4,
+          "mae_c": 1.37
+        },
+        "bias_corrected": {
+          "caught": 4,
+          "false_alarms": 61,
+          "cold_nights": 4,
+          "mae_c": 2.88
+        }
+      }
+    },
+    {
+      "district": "Ludhiana",
+      "state": "Punjab",
+      "lat": 30.912,
+      "lon": 75.854,
+      "usable": true,
+      "station": "Ludhiana",
+      "station_id": "IN018091100",
+      "distance_km": 9.1,
+      "station_years": "2016-2025",
+      "model": {
+        "features": [
+          "tmin_fc",
+          "tdmin_fc",
+          "wind_mean",
+          "cloud_mean",
+          "rh_mean",
+          "drop"
+        ],
+        "weights": [
+          17.243694690265503,
+          8.140129477192199,
+          -0.3427148915541371,
+          -0.2689517945640223,
+          0.07229893335160173,
+          0.4041422925754876,
+          0.2553441061301053
+        ],
+        "mean": [
+          16.860508849557522,
+          13.676991150442477,
+          7.534144542772862,
+          28.295722713864308,
+          78.61283185840708,
+          6.751548672566372
+        ],
+        "scale": [
+          7.815745974588876,
+          7.154876533069002,
+          2.5022860994405702,
+          31.682440433974083,
+          16.24866842874286,
+          2.5845734126751143
+        ]
+      },
+      "benchmark": {
+        "held_out_nights": 853,
+        "cold_nights": 8,
+        "frostline": {
+          "caught": 2,
+          "false_alarms": 4,
+          "cold_nights": 8,
+          "mae_c": 1.2
+        },
+        "raw_forecast": {
+          "caught": 5,
+          "false_alarms": 12,
+          "cold_nights": 8,
+          "mae_c": 1.3
+        },
+        "bias_corrected": {
+          "caught": 8,
+          "false_alarms": 58,
+          "cold_nights": 8,
+          "mae_c": 2.75
+        }
+      }
+    },
+    {
+      "district": "Amritsar",
+      "state": "Punjab",
+      "lat": 31.622,
+      "lon": 74.875,
+      "usable": true,
+      "station": "Amritsar",
+      "station_id": "INM00042071",
+      "distance_km": 12.2,
+      "station_years": "1973-2025",
+      "model": {
+        "features": [
+          "tmin_fc",
+          "tdmin_fc",
+          "wind_mean",
+          "cloud_mean",
+          "rh_mean",
+          "drop"
+        ],
+        "weights": [
+          16.210914051841748,
+          8.260549170828922,
+          -0.1462410705776847,
+          -0.33215504064723705,
+          0.15218670660701755,
+          0.3688211353976203,
+          0.12869348781542178
+        ],
+        "mean": [
+          16.790586630286494,
+          12.766984993178717,
+          7.1252842201000455,
+          23.24729422464757,
+          75.07494315598,
+          7.599727148703956
+        ],
+        "scale": [
+          7.859992905147037,
+          7.230755239437536,
+          1.9608431902341097,
+          28.917690356472338,
+          17.56391799732214,
+          2.64057952459088
+        ]
+      },
+      "benchmark": {
+        "held_out_nights": 683,
+        "cold_nights": 28,
+        "frostline": {
+          "caught": 20,
+          "false_alarms": 16,
+          "cold_nights": 28,
+          "mae_c": 1.29
+        },
+        "raw_forecast": {
+          "caught": 13,
+          "false_alarms": 13,
+          "cold_nights": 28,
+          "mae_c": 1.19
+        },
+        "bias_corrected": {
+          "caught": 24,
+          "false_alarms": 45,
+          "cold_nights": 28,
+          "mae_c": 2.31
+        }
+      }
+    },
+    {
+      "district": "Patiala",
+      "state": "Punjab",
+      "lat": 30.336,
+      "lon": 76.392,
+      "usable": true,
+      "station": "Patiala",
+      "station_id": "IN018103100",
+      "distance_km": 7.2,
+      "station_years": "1975-2026",
+      "model": {
+        "features": [
+          "tmin_fc",
+          "tdmin_fc",
+          "wind_mean",
+          "cloud_mean",
+          "rh_mean",
+          "drop"
+        ],
+        "weights": [
+          17.363364055299556,
+          7.727283903579088,
+          -0.12491619681946897,
+          -0.4669092709099019,
+          0.00472174624005221,
+          0.35447241951536695,
+          0.13410409529804265
+        ],
+        "mean": [
+          17.35552995391705,
+          13.291935483870967,
+          8.539769585253456,
+          25.505453149001536,
+          75.51251920122888,
+          6.610023041474655
+        ],
+        "scale": [
+          7.255595604517365,
+          7.077093862894908,
+          2.682260292106271,
+          30.63022539241843,
+          18.297911933027283,
+          2.5475756071456384
+        ]
+      },
+      "benchmark": {
+        "held_out_nights": 937,
+        "cold_nights": 10,
+        "frostline": {
+          "caught": 5,
+          "false_alarms": 4,
+          "cold_nights": 10,
+          "mae_c": 1.14
+        },
+        "raw_forecast": {
+          "caught": 5,
+          "false_alarms": 4,
+          "cold_nights": 10,
+          "mae_c": 1.27
+        },
+        "bias_corrected": {
+          "caught": 9,
+          "false_alarms": 31,
+          "cold_nights": 10,
+          "mae_c": 2.44
+        }
+      }
+    },
+    {
+      "district": "Meerut",
+      "state": "Uttar Pradesh",
+      "lat": 28.98,
+      "lon": 77.706,
+      "usable": true,
+      "station": "New Delhi/Safdarjun",
+      "station_id": "IN022021900",
+      "distance_km": 66.2,
+      "station_years": "1944-2025",
+      "model": {
+        "features": [
+          "tmin_fc",
+          "tdmin_fc",
+          "wind_mean",
+          "cloud_mean",
+          "rh_mean",
+          "drop"
+        ],
+        "weights": [
+          17.947722342733183,
+          7.957258936245496,
+          -0.07497253048089524,
+          0.08643653555473203,
+          -0.01429259654680501,
+          0.8704380881659903,
+          0.2925458886990717
+        ],
+        "mean": [
+          18.928958785249456,
+          13.490347071583514,
+          9.013687635574838,
+          25.696384671005063,
+          69.75820679681851,
+          6.765075921908894
+        ],
+        "scale": [
+          7.399347511864693,
+          7.285822866842382,
+          3.045613184895859,
+          29.816597404521815,
+          19.599923961481863,
+          2.4945657738123037
+        ]
+      },
+      "benchmark": {
+        "held_out_nights": 941,
+        "cold_nights": 13,
+        "frostline": {
+          "caught": 7,
+          "false_alarms": 4,
+          "cold_nights": 13,
+          "mae_c": 1.06
+        },
+        "raw_forecast": {
+          "caught": 5,
+          "false_alarms": 0,
+          "cold_nights": 13,
+          "mae_c": 1.45
+        },
+        "bias_corrected": {
+          "caught": 13,
+          "false_alarms": 13,
+          "cold_nights": 13,
+          "mae_c": 1.51
+        }
+      }
+    },
+    {
+      "district": "Aligarh",
+      "state": "Uttar Pradesh",
+      "lat": 27.881,
+      "lon": 78.075,
+      "usable": true,
+      "station": "New Delhi/Safdarjun",
+      "station_id": "IN022021900",
+      "distance_km": 115.9,
+      "station_years": "1944-2025",
+      "model": {
+        "features": [
+          "tmin_fc",
+          "tdmin_fc",
+          "wind_mean",
+          "cloud_mean",
+          "rh_mean",
+          "drop"
+        ],
+        "weights": [
+          17.947722342733183,
+          7.957258936245496,
+          -0.07497253048089524,
+          0.08643653555473203,
+          -0.01429259654680501,
+          0.8704380881659903,
+          0.2925458886990717
+        ],
+        "mean": [
+          18.928958785249456,
+          13.490347071583514,
+          9.013687635574838,
+          25.696384671005063,
+          69.75820679681851,
+          6.765075921908894
+        ],
+        "scale": [
+          7.399347511864693,
+          7.285822866842382,
+          3.045613184895859,
+          29.816597404521815,
+          19.599923961481863,
+          2.4945657738123037
+        ]
+      },
+      "benchmark": {
+        "held_out_nights": 941,
+        "cold_nights": 13,
+        "frostline": {
+          "caught": 7,
+          "false_alarms": 4,
+          "cold_nights": 13,
+          "mae_c": 1.06
+        },
+        "raw_forecast": {
+          "caught": 5,
+          "false_alarms": 0,
+          "cold_nights": 13,
+          "mae_c": 1.45
+        },
+        "bias_corrected": {
+          "caught": 13,
+          "false_alarms": 13,
+          "cold_nights": 13,
+          "mae_c": 1.51
+        }
+      }
+    },
+    {
+      "district": "Bareilly",
+      "state": "Uttar Pradesh",
+      "lat": 28.367,
+      "lon": 79.432,
+      "usable": true,
+      "station": "Bareilly",
+      "station_id": "IN023101700",
+      "distance_km": 3.1,
+      "station_years": "1957-2025",
+      "model": {
+        "features": [
+          "tmin_fc",
+          "tdmin_fc",
+          "wind_mean",
+          "cloud_mean",
+          "rh_mean",
+          "drop"
+        ],
+        "weights": [
+          17.675617615467164,
+          7.575240499214524,
+          0.04586080904435834,
+          -0.06343434491702986,
+          0.038741135692244244,
+          0.8805882223837258,
+          0.5892656522739306
+        ],
+        "mean": [
+          18.33609022556391,
+          14.913319011815252,
+          8.508492660221984,
+          29.188686000716075,
+          77.26852846401718,
+          6.3107411385606875
+        ],
+        "scale": [
+          6.942973742671774,
+          7.006481182823241,
+          2.942616021752372,
+          32.315587512166,
+          16.71172873841658,
+          2.358396246531646
+        ]
+      },
+      "benchmark": {
+        "held_out_nights": 909,
+        "cold_nights": 6,
+        "frostline": {
+          "caught": 5,
+          "false_alarms": 6,
+          "cold_nights": 6,
+          "mae_c": 1.05
+        },
+        "raw_forecast": {
+          "caught": 1,
+          "false_alarms": 1,
+          "cold_nights": 6,
+          "mae_c": 1.18
+        },
+        "bias_corrected": {
+          "caught": 6,
+          "false_alarms": 19,
+          "cold_nights": 6,
+          "mae_c": 1.63
+        }
+      }
+    },
+    {
+      "district": "Gwalior",
+      "state": "Madhya Pradesh",
+      "lat": 26.23,
+      "lon": 78.173,
+      "usable": true,
+      "station": "Gwalior",
+      "station_id": "IN011150300",
+      "distance_km": 7.7,
+      "station_years": "1957-2025",
+      "model": {
+        "features": [
+          "tmin_fc",
+          "tdmin_fc",
+          "wind_mean",
+          "cloud_mean",
+          "rh_mean",
+          "drop"
+        ],
+        "weights": [
+          18.036908881199547,
+          8.313879611971537,
+          -0.45843740813747436,
+          0.06641368582876048,
+          0.2269237059978173,
+          1.42280581223169,
+          0.5043744775454722
+        ],
+        "mean": [
+          19.596424452133796,
+          12.869088811995386,
+          7.936370626682045,
+          29.967704728950405,
+          65.7684736639754,
+          6.804728950403691
+        ],
+        "scale": [
+          7.305280745951143,
+          7.344194922140627,
+          2.609871883151086,
+          33.172783408866856,
+          21.876900029590466,
+          2.524384107581599
+        ]
+      },
+      "benchmark": {
+        "held_out_nights": 890,
+        "cold_nights": 6,
+        "frostline": {
+          "caught": 6,
+          "false_alarms": 3,
+          "cold_nights": 6,
+          "mae_c": 0.93
+        },
+        "raw_forecast": {
+          "caught": 0,
+          "false_alarms": 0,
+          "cold_nights": 6,
+          "mae_c": 1.46
+        },
+        "bias_corrected": {
+          "caught": 6,
+          "false_alarms": 6,
+          "cold_nights": 6,
+          "mae_c": 1.33
+        }
+      }
+    },
+    {
+      "district": "Ujjain",
+      "state": "Madhya Pradesh",
+      "lat": 23.18239,
+      "lon": 75.77643,
+      "usable": false,
+      "station": "Indore",
+      "station_id": "IN011170400",
+      "distance_km": 51.8,
+      "why": "Indore saw only 1 cold nights in the held-out winters, too few to claim a score"
+    },
+    {
+      "district": "Indore",
+      "state": "Madhya Pradesh",
+      "lat": 22.71792,
+      "lon": 75.8333,
+      "usable": false,
+      "station": "Indore",
+      "station_id": "IN011170400",
+      "distance_km": 3.4,
+      "why": "Indore saw only 1 cold nights in the held-out winters, too few to claim a score"
+    }
+  ]
+}

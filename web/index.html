@@ -54,6 +54,11 @@
               border-radius: 12px; padding: 16px 18px; }
   .approval b { color: var(--watch); }
   .note { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+  .picker { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 22px; }
+  .picker label { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+  .picker select { background: #0b0f14; color: var(--text); border: 1px solid var(--line);
+                   border-radius: 10px; padding: 9px 12px; font-size: 15px; min-width: 240px; }
+  .picker .where { color: var(--muted); font-size: 13px; }
   .empty { color: var(--muted); font-size: 15px; margin: 0; }
   .claim { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 20px; }
   .claim .big { font-size: 32px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; }
@@ -73,6 +78,13 @@
 
   <p class="lede">Tonight's frost warning for one field, calibrated to the station on the ground,
     <b>in Hindi, before the damage is done</b>.</p>
+
+  <div class="picker" id="picker" hidden>
+    <label for="district">District</label>
+    <select id="district"></select>
+    <span class="where" id="where"></span>
+  </div>
+  <p class="note" id="district-score" hidden></p>
 
   <section class="card">
     <div class="top">
@@ -179,16 +191,9 @@ async function loadHistoryUrl() {
   } catch (e) { return null; }
 }
 
-function renderState(s) {
-  if (!s || !s.tonight) {
-    document.getElementById('place').textContent = 'Hissar, Haryana';
-    document.getElementById('night').textContent = 'no run yet';
-    return;
-  }
-  const t = s.tonight;
-  document.getElementById('place').textContent = s.site.name;
-  document.getElementById('generated').textContent = 'generated ' + String(s.generated_at).replace('T', ' ');
-  document.getElementById('source').textContent = s.source;
+function renderCard(d) {
+  const t = d.tonight;
+  document.getElementById('place').textContent = d.state ? `${d.district}, ${d.state}` : d.district;
   const badge = document.getElementById('level');
   badge.textContent = t.level; badge.className = 'badge ' + t.level;
   document.getElementById('night').textContent = t.night;
@@ -199,10 +204,53 @@ function renderState(s) {
   document.getElementById('en').textContent = t.advisory.en;
   document.getElementById('mode').textContent = 'advisory written by: ' + t.advisory.mode;
   document.getElementById('reasons').innerHTML = (t.reasons || []).map(r => '<li>' + esc(r) + '</li>').join('');
-  document.getElementById('outlook').innerHTML = (s.outlook || []).slice(1).map(o =>
+  document.getElementById('outlook').innerHTML = (d.outlook || []).slice(1).map(o =>
     `<tr><td>${esc(o.night)}</td><td>${fmt1(o.predicted_min_c)} °C</td><td>${fmt1(o.forecast_min_c)} °C</td>` +
     `<td class="lvl ${esc(o.level)}">${esc(o.level)}</td></tr>`).join('');
-  document.getElementById('station').textContent = s.site.station;
+  document.getElementById('station').textContent = d.station_id || d.station;
+
+  const where = document.getElementById('where');
+  const km = Number(d.distance_km);
+  where.textContent = d.station
+    ? `calibrated to the ${d.station} station${km > 0 ? `, ${km} km from the district centre` : ''}`
+    : '';
+
+  const score = document.getElementById('district-score');
+  const b = d.benchmark && d.benchmark.frostline;
+  if (b && d.benchmark.cold_nights) {
+    score.hidden = false;
+    score.textContent =
+      `At that station, on the winters this model never saw: caught ${b.caught} of ` +
+      `${d.benchmark.cold_nights} cold nights, ${b.false_alarms} false alarms, average error ` +
+      `${fmt2(b.mae_c)} °C.`;
+  } else {
+    score.hidden = true;
+  }
+}
+
+function renderState(s) {
+  document.getElementById('generated').textContent = s ? 'generated ' + String(s.generated_at).replace('T', ' ') : '—';
+  document.getElementById('source').textContent = s ? s.source : '—';
+
+  const list = s && Array.isArray(s.districts) ? s.districts.filter(d => d.tonight) : [];
+  const options = list.length ? list : (s && s.tonight ? [{
+    district: s.site.name.split(',')[0], state: (s.site.name.split(',')[1] || '').trim(),
+    station: s.site.station_name, station_id: s.site.station, distance_km: 0,
+    tonight: s.tonight, outlook: s.outlook, benchmark: null,
+  }] : []);
+
+  if (!options.length) {
+    document.getElementById('place').textContent = 'Hissar, Haryana';
+    document.getElementById('night').textContent = 'no run yet';
+    return;
+  }
+
+  const select = document.getElementById('district');
+  select.innerHTML = options.map((d, i) =>
+    `<option value="${i}">${esc(d.district)}${d.state ? ', ' + esc(d.state) : ''}</option>`).join('');
+  select.onchange = () => renderCard(options[Number(select.value)]);
+  document.getElementById('picker').hidden = options.length < 2;
+  renderCard(options[0]);
 }
 
 function renderHistory(h, s, how) {

@@ -18,6 +18,7 @@ import os
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
+from .. import districts as district_mod
 from ..store import DynamoStore
 from ..config import DEFAULT_SITE
 from ..model import RidgeModel
@@ -58,6 +59,13 @@ def nightly(event=None, context=None) -> dict:
         source = "scheduled run"
     store = DynamoStore()
     state = run(site, rows, model, store, source=source, now=now)
+    try:
+        state["districts"] = district_mod.all_tonight(now)
+    except Exception as exc:      # the default district still renders without this
+        state["districts"] = []
+        state["districts_error"] = str(exc)
+    # run() saved the state before the districts were added, so save it again
+    store.save_state(state)
     _publish_history(store)
 
     published = False
