@@ -138,9 +138,11 @@ class RunTest(unittest.TestCase):
             hisar = [d for d in json.load(f)["districts"] if d["district"] == "Hisar"][0]
         with open(os.path.join(ROOT, "results", "benchmark.md")) as f:
             md = f.read()
-        row = [l for l in md.splitlines() if l.startswith("| frostline |")][0]
-        cells = [c.strip() for c in row.strip("|").split("|")]
-        caught, false_alarms, cold_nights = int(cells[1]), int(cells[2]), int(cells[1]) + int(cells[3])
+        # the detection table, not the average-error table that also starts "| frostline |"
+        match = re.search(r"^\| frostline \| (\d+) \| (\d+) \| (\d+) \|", md, re.M)
+        self.assertIsNotNone(match, "no frostline row in the detection table")
+        caught, false_alarms, missed = (int(g) for g in match.groups())
+        cold_nights = caught + missed
         self.assertEqual(hisar["benchmark"]["cold_nights"], cold_nights)
         self.assertEqual(hisar["benchmark"]["frostline"]["caught"], caught)
         self.assertEqual(hisar["benchmark"]["frostline"]["false_alarms"], false_alarms)
