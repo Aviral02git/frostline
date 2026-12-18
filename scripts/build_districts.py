@@ -33,14 +33,15 @@ from datetime import datetime, timedelta
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+import evaluate                       # the same winter definition and split the benchmark uses
 from frostline.config import FEATURES
 from frostline.features import night_features, winter_of
 from frostline.model import RidgeModel, mae, metrics
 
 GHCN = os.path.join(ROOT, "data", "ghcnd")
 START, END = "2019-10-01", "2025-06-30"
-TUNE = ("2019-20", "2020-21", "2021-22")
-TEST = ("2022-23", "2023-24", "2024-25")
+TUNE = tuple(sorted(evaluate.TUNE_WINTERS))
+TEST = tuple(sorted(evaluate.TEST_WINTERS))
 MAX_DISTANCE_KM = 150.0
 MIN_HELD_OUT_COLD_NIGHTS = 4   # below this a score is noise, not a claim
 HOURLY = ["temperature_2m", "dew_point_2m", "wind_speed_10m", "cloud_cover", "relative_humidity_2m"]
@@ -180,6 +181,9 @@ def build(district: str, state: str, stations: dict, coverage: dict) -> dict:
         feats["tmin_obs"] = obs
         rows.append(feats)
 
+    # the benchmark counts only the winter months (November to February); a
+    # district score has to use the same nights or the two numbers disagree
+    rows = [r for r in rows if evaluate.in_winter(r)]
     tune = [r for r in rows if winter_of(r["date"]) in TUNE]
     test = [r for r in rows if winter_of(r["date"]) in TEST]
     if len(tune) < 200 or len(test) < 150:
@@ -188,10 +192,11 @@ def build(district: str, state: str, stations: dict, coverage: dict) -> dict:
                 "why": f"too few nights at {st['name']} ({len(tune)} tuning, {len(test)} held out)"}
 
     model = RidgeModel(list(FEATURES), lam=1.0).fit(tune)
+    bias = sum(r["tmin_fc"] - r["tmin_obs"] for r in tune) / len(tune)   # as evaluate.py does it
     rules = {
         "frostline": model.predict,
         "raw_forecast": lambda r: r["tmin_fc"],
-        "bias_corrected": lambda r: r["tmin_fc"] - 2.0,
+        "bias_corrected": lambda r: r["tmin_fc"] - bias,
     }
     scored = {}
     for name, fn in rules.items():

@@ -126,6 +126,29 @@ class RunTest(unittest.TestCase):
             finally:
                 os.chdir(cwd)
 
+    def test_hisar_district_matches_the_benchmark(self):
+        """The page shows two numbers for Hisar. They must be the same number.
+
+        The district entry is built by scripts/build_districts.py and the
+        benchmark block by results/benchmark.md; both claim the same station
+        and the same held-out winters, so a disagreement here is a bug.
+        """
+        import re
+        with open(os.path.join(ROOT, "data", "districts.json")) as f:
+            hisar = [d for d in json.load(f)["districts"] if d["district"] == "Hisar"][0]
+        with open(os.path.join(ROOT, "results", "benchmark.md")) as f:
+            md = f.read()
+        row = [l for l in md.splitlines() if l.startswith("| frostline |")][0]
+        cells = [c.strip() for c in row.strip("|").split("|")]
+        caught, false_alarms, cold_nights = int(cells[1]), int(cells[2]), int(cells[1]) + int(cells[3])
+        self.assertEqual(hisar["benchmark"]["cold_nights"], cold_nights)
+        self.assertEqual(hisar["benchmark"]["frostline"]["caught"], caught)
+        self.assertEqual(hisar["benchmark"]["frostline"]["false_alarms"], false_alarms)
+        self.assertAlmostEqual(hisar["benchmark"]["frostline"]["mae_c"], 1.06, places=2)
+        committed = RidgeModel.load(os.path.join(ROOT, "model.json"))
+        self.assertEqual([round(w, 6) for w in hisar["model"]["weights"]],
+                         [round(w, 6) for w in committed.weights])
+
     def test_state_carries_the_approval_history(self):
         rows, meta = load_replay(os.path.join(ROOT, "data/replay_night.json"))
         with tempfile.TemporaryDirectory() as tmp:
