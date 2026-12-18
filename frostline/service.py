@@ -95,6 +95,7 @@ def run(site: Site, rows: list[dict], model: RidgeModel, store,
         "action": action,
         "approval": request,
         "pending_approvals": store.pending(),
+        "approvals": store.approvals(),
         "alerts_sent": store.alerts()[-10:],
     }
     store.save_state(state)

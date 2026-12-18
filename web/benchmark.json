@@ -1,0 +1,70 @@
+{
+  "source": "results/benchmark.md",
+  "fitted_nights": 330,
+  "fitted_winters": "2019-20, 2020-21, 2021-22",
+  "held_out_nights": 323,
+  "held_out_winters": "2022-23, 2023-24, 2024-25",
+  "threshold_c": 4.0,
+  "cold_nights": 41,
+  "rules": [
+    {
+      "rule": "raw forecast",
+      "mae_c": 1.99,
+      "caught": 9,
+      "false_alarms": 4,
+      "missed": 32,
+      "pod": 0.22,
+      "far": 0.308,
+      "csi": 0.2
+    },
+    {
+      "rule": "bias corrected forecast",
+      "mae_c": 1.18,
+      "caught": 32,
+      "false_alarms": 22,
+      "missed": 9,
+      "pod": 0.78,
+      "far": 0.407,
+      "csi": 0.508
+    },
+    {
+      "rule": "frostline",
+      "mae_c": 1.06,
+      "caught": 30,
+      "false_alarms": 15,
+      "missed": 11,
+      "pod": 0.732,
+      "far": 0.333,
+      "csi": 0.536
+    }
+  ],
+  "winters": [
+    {
+      "winter": "2022-23",
+      "nights": 107,
+      "cold_nights": 17,
+      "raw_caught": 5,
+      "bias_corrected_caught": 13,
+      "frostline_caught": 11,
+      "frostline_false_alarms": 4
+    },
+    {
+      "winter": "2023-24",
+      "nights": 113,
+      "cold_nights": 13,
+      "raw_caught": 4,
+      "bias_corrected_caught": 12,
+      "frostline_caught": 11,
+      "frostline_false_alarms": 10
+    },
+    {
+      "winter": "2024-25",
+      "nights": 103,
+      "cold_nights": 11,
+      "raw_caught": 0,
+      "bias_corrected_caught": 7,
+      "frostline_caught": 8,
+      "frostline_false_alarms": 1
+    }
+  ]
+}

@@ -18,6 +18,8 @@
   h1 { font-size: 20px; margin: 0; letter-spacing: .02em; }
   h1 span { color: var(--muted); font-weight: 400; }
   .meta { color: var(--muted); font-size: 13px; text-align: right; }
+  .lede { font-size: 21px; line-height: 1.45; margin: 22px 0 0; max-width: 46em; }
+  .lede b { font-weight: 650; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
           padding: 22px 24px; margin-top: 22px; }
   .top { display: flex; align-items: center; gap: 14px; }
@@ -37,7 +39,7 @@
   .advisory .en { color: var(--muted); font-size: 14px; margin-top: 10px; }
   .mode { color: var(--muted); font-size: 12px; margin-top: 8px; }
   .why { margin-top: 20px; }
-  .why h2, .outlook h2, .alerts h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em;
+  .why h2, .outlook h2, .alerts h2, .bench h2, .history h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em;
                                      color: var(--muted); margin: 0 0 10px; font-weight: 600; }
   .why ul { margin: 0; padding-left: 18px; color: var(--text); }
   .why li { margin: 4px 0; }
@@ -46,10 +48,19 @@
   th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
   td.lvl { font-weight: 600; }
   td.lvl.warning { color: var(--warn); } td.lvl.watch { color: var(--watch); } td.lvl.clear { color: var(--clear); }
+  td.us { color: var(--text); font-weight: 600; }
+  tr.us td { background: rgba(255,122,69,.06); }
   .approval { margin-top: 22px; border: 1px solid rgba(227,179,65,.5); background: rgba(227,179,65,.08);
               border-radius: 12px; padding: 16px 18px; }
   .approval b { color: var(--watch); }
+  .note { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+  .empty { color: var(--muted); font-size: 15px; margin: 0; }
+  .claim { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 20px; }
+  .claim .big { font-size: 32px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .claim .big small { font-size: 15px; color: var(--muted); font-weight: 400; }
+  .claim .cap { color: var(--muted); font-size: 13px; margin-top: 2px; }
   footer { color: var(--muted); font-size: 12px; margin-top: 34px; border-top: 1px solid var(--line); padding-top: 14px; }
+  footer p { margin: 6px 0; }
   code { background: #0b0f14; padding: 1px 6px; border-radius: 6px; font-size: 13px; }
 </style>
 </head>
@@ -59,6 +70,9 @@
     <h1>FrostLine <span id="place">—</span></h1>
     <div class="meta"><div id="generated">—</div><div id="source">—</div></div>
   </header>
+
+  <p class="lede">Tonight's frost warning for one field, calibrated to the station on the ground,
+    <b>in Hindi, before the damage is done</b>.</p>
 
   <section class="card">
     <div class="top">
@@ -89,66 +103,172 @@
     </table>
   </section>
 
-  <div id="approval"></div>
+  <section class="card history">
+    <h2>Alerts and approvals</h2>
+    <div id="approval"></div>
+    <div id="alerts-wrap">
+      <table>
+        <thead><tr><th>night</th><th>sent at</th><th>predicted</th></tr></thead>
+        <tbody id="alerts"></tbody>
+      </table>
+    </div>
+    <div id="approvals-wrap" hidden>
+      <table>
+        <thead><tr><th>night</th><th>what was asked</th><th>why</th><th>status</th></tr></thead>
+        <tbody id="approvals"></tbody>
+      </table>
+    </div>
+    <p class="note" id="history-note">—</p>
+  </section>
 
-  <section class="card alerts">
-    <h2>Alerts sent</h2>
+  <section class="card bench">
+    <h2>The claim, on winters the model never saw</h2>
+    <div class="claim">
+      <div><div class="big" id="b-nights">—</div><div class="cap" id="b-nights-cap">nights held out</div></div>
+      <div><div class="big" id="b-caught">—</div><div class="cap" id="b-caught-cap">cold nights caught</div></div>
+      <div><div class="big" id="b-error">—</div><div class="cap" id="b-error-cap">average error</div></div>
+    </div>
     <table>
-      <thead><tr><th>night</th><th>sent at</th><th>predicted</th></tr></thead>
-      <tbody id="alerts"></tbody>
+      <thead><tr><th>rule</th><th>caught</th><th>false alarms</th><th>average error</th></tr></thead>
+      <tbody id="bench-rows"></tbody>
     </table>
+    <p class="note" id="bench-note">—</p>
   </section>
 
   <footer>
-    Predicted minimum is a calibrated estimate of what station <span id="station">—</span> will record, not a
-    measurement. Threshold: cold-wave level for the plains. Alerts for a night are sent once; a second one waits
-    for approval.
+    <p>Predicted minimum is a calibrated estimate of what station <span id="station">—</span> will record, not a
+    measurement. Threshold: cold-wave level for the plains.</p>
+    <p>Honest limits: the labels are <b>observed station air temperature</b>, not frost measured at crop height, so
+    a reading near the threshold can still mean a frozen leaf or a fine one. For past nights the inputs are
+    <b>reanalysis standing in for a forecast</b>, which flatters the gain a little, so the bias-corrected baseline is
+    printed next to it. One station, three held-out winters: enough to show the tool works, not enough to promise it
+    in another district.</p>
+    <p>Alerts for a night are sent once. A second attempt for the same night, or a change to the threshold, waits for
+    a person and appears above as a pending approval.</p>
   </footer>
 </div>
 <script>
-async function loadState() {
-  // On S3 the data comes from the API; locally it is the file next to this page.
-  try {
-    const cfg = await fetch('./config.json', {cache: 'no-store'});
-    if (cfg.ok) {
-      const {apiUrl} = await cfg.json();
-      if (apiUrl) return (await fetch(apiUrl, {cache: 'no-store'})).json();
-    }
-  } catch (e) { /* no config on the local demo */ }
-  return (await fetch('./state.json', {cache: 'no-store'})).json();
+const fmt1 = v => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : Number(v).toFixed(1);
+const fmt2 = v => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : Number(v).toFixed(2);
+const esc = s => String(s === undefined || s === null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+async function getJSON(url) {
+  const r = await fetch(url, {cache: 'no-store'});
+  if (!r.ok) throw new Error(url + ' ' + r.status);
+  return r.json();
 }
-loadState().then(s => {
+
+// A plain GET: adding cache-control or other headers would make this a
+// cross-origin request with a preflight, and the function URL only answers
+// simple requests.
+async function getJSONCrossOrigin(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + ' ' + r.status);
+  return r.json();
+}
+
+async function loadState() {
+  try { return await getJSON('./state.json'); } catch (e) { return null; }
+}
+
+async function loadHistoryUrl() {
+  try {
+    const cfg = await getJSON('./config.json');
+    return cfg.historyUrl || cfg.apiUrl || null;
+  } catch (e) { return null; }
+}
+
+function renderState(s) {
+  if (!s || !s.tonight) {
+    document.getElementById('place').textContent = 'Hissar, Haryana';
+    document.getElementById('night').textContent = 'no run yet';
+    return;
+  }
   const t = s.tonight;
   document.getElementById('place').textContent = s.site.name;
-  document.getElementById('generated').textContent = 'generated ' + s.generated_at.replace('T', ' ');
+  document.getElementById('generated').textContent = 'generated ' + String(s.generated_at).replace('T', ' ');
   document.getElementById('source').textContent = s.source;
   const badge = document.getElementById('level');
   badge.textContent = t.level; badge.className = 'badge ' + t.level;
   document.getElementById('night').textContent = t.night;
-  document.getElementById('pred').textContent = t.predicted_min_c.toFixed(1);
-  document.getElementById('app').textContent = t.forecast_min_c.toFixed(1);
-  document.getElementById('thr').textContent = t.threshold_c.toFixed(1);
+  document.getElementById('pred').textContent = fmt1(t.predicted_min_c);
+  document.getElementById('app').textContent = fmt1(t.forecast_min_c);
+  document.getElementById('thr').textContent = fmt1(t.threshold_c);
   document.getElementById('hi').textContent = t.advisory.hi;
   document.getElementById('en').textContent = t.advisory.en;
   document.getElementById('mode').textContent = 'advisory written by: ' + t.advisory.mode;
-  document.getElementById('reasons').innerHTML = t.reasons.map(r => '<li>' + r + '</li>').join('');
-  document.getElementById('outlook').innerHTML = s.outlook.slice(1).map(o =>
-    `<tr><td>${o.night}</td><td>${o.predicted_min_c.toFixed(1)} °C</td><td>${o.forecast_min_c.toFixed(1)} °C</td>` +
-    `<td class="lvl ${o.level}">${o.level}</td></tr>`).join('');
-  document.getElementById('alerts').innerHTML = s.alerts_sent.length
-    ? s.alerts_sent.slice().reverse().map(a =>
-        `<tr><td>${a.night}</td><td>${a.sent_at.replace('T', ' ')}</td><td>${a.predicted_min_c} °C</td></tr>`).join('')
-    : '<tr><td colspan="3" style="color:#8b949e">none yet</td></tr>';
+  document.getElementById('reasons').innerHTML = (t.reasons || []).map(r => '<li>' + esc(r) + '</li>').join('');
+  document.getElementById('outlook').innerHTML = (s.outlook || []).slice(1).map(o =>
+    `<tr><td>${esc(o.night)}</td><td>${fmt1(o.predicted_min_c)} °C</td><td>${fmt1(o.forecast_min_c)} °C</td>` +
+    `<td class="lvl ${esc(o.level)}">${esc(o.level)}</td></tr>`).join('');
   document.getElementById('station').textContent = s.site.station;
-  if (s.approval) {
-    document.getElementById('approval').innerHTML =
-      `<div class="approval"><b>Waiting for approval</b> — ${s.approval.reason}. ` +
-      `Request <code>${s.approval.id}</code> for the night of ${s.approval.night}. ` +
-      `Approve with <code>make approve ID=${s.approval.id}</code>.</div>`;
+}
+
+function renderHistory(h, s, live) {
+  const alerts = (h && h.alerts) || (s && s.alerts_sent) || [];
+  const approvals = (h && h.approvals) || (s && s.approvals) || [];
+  const pending = (h && h.pending) || (s && s.pending_approvals) || [];
+
+  document.getElementById('approval').innerHTML = pending.map(p =>
+    `<div class="approval"><b>Waiting for a person</b> — ${esc(p.reason)}. ` +
+    `Request <code>${esc(p.id)}</code> for the night of ${esc(p.night)}.</div>`).join('');
+
+  document.getElementById('alerts').innerHTML = alerts.length
+    ? alerts.slice().reverse().map(a =>
+        `<tr><td>${esc(a.night)}</td><td>${esc(String(a.sent_at || '').replace('T', ' '))}</td>` +
+        `<td>${fmt1(a.predicted_min_c)} °C</td></tr>`).join('')
+    : '<tr><td colspan="3" class="empty">No alert has been sent yet.</td></tr>';
+
+  const wrap = document.getElementById('approvals-wrap');
+  wrap.hidden = approvals.length === 0;
+  document.getElementById('approvals').innerHTML = approvals.map(a =>
+    `<tr><td>${esc(a.night)}</td><td>${esc(a.req_kind || a.kind || '')}</td><td>${esc(a.reason)}</td>` +
+    `<td>${esc(a.status)}</td></tr>`).join('');
+
+  document.getElementById('history-note').textContent = live
+    ? 'Read from DynamoDB when this page loaded, so an approval resolved this morning shows without waiting for the evening run.'
+    : 'From the last run\'s snapshot of DynamoDB (the live history endpoint did not answer).';
+}
+
+function renderBenchmark(b) {
+  if (!b || !b.rules) return;
+  document.getElementById('b-nights').innerHTML = `${b.held_out_nights} <small>nights</small>`;
+  document.getElementById('b-nights-cap').textContent =
+    `${b.cold_nights} of them at or below ${fmt1(b.threshold_c)} °C, in winters ${b.held_out_winters}`;
+  const ours = b.rules.find(r => r.rule.toLowerCase().indexOf('frostline') >= 0) || {};
+  const raw = b.rules.find(r => r.rule.toLowerCase().indexOf('raw') >= 0) || {};
+  document.getElementById('b-caught').innerHTML =
+    `${ours.caught} <small>of ${b.cold_nights}</small>`;
+  document.getElementById('b-caught-cap').textContent =
+    `the raw forecast caught ${raw.caught}, with ${raw.false_alarms} false alarms`;
+  document.getElementById('b-error').innerHTML = `${fmt2(ours.mae_c)} <small>°C</small>`;
+  document.getElementById('b-error-cap').textContent =
+    `against ${fmt2(raw.mae_c)} °C for the raw forecast`;
+  document.getElementById('bench-rows').innerHTML = b.rules.map(r =>
+    `<tr class="${r.rule.toLowerCase().indexOf('frostline') >= 0 ? 'us' : ''}">` +
+    `<td>${esc(r.rule)}</td><td>${r.caught} of ${b.cold_nights}</td>` +
+    `<td>${r.false_alarms}</td><td>${fmt2(r.mae_c)} °C</td></tr>`).join('');
+  document.getElementById('bench-note').textContent =
+    `Held-out winters ${b.held_out_winters} at the Hissar station, threshold ${fmt1(b.threshold_c)} °C; ` +
+    `the model was fitted on ${b.fitted_nights} earlier nights only. Read from ${b.source}.`;
+}
+
+(async () => {
+  const [s, histUrl, bench] = await Promise.all([
+    loadState(),
+    loadHistoryUrl(),
+    getJSON('./benchmark.json').catch(() => null),
+  ]);
+  renderState(s);
+  renderBenchmark(bench);
+
+  let h = null;
+  if (histUrl) {
+    try { h = await getJSONCrossOrigin(histUrl); } catch (e) { h = null; }
   }
-}).catch(e => {
-  document.getElementById('place').textContent = 'no state yet — run `make demo` first';
-});
+  renderHistory(h, s, Boolean(h));
+})();
 </script>
 </body>
 </html>

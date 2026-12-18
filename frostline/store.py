@@ -15,6 +15,7 @@ import json
 import os
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 
 
 def _now() -> str:
@@ -46,6 +47,9 @@ class FileStore:
         self._save()
 
     # approvals
+    def approvals(self) -> list[dict]:
+        return self.data["requests"]
+
     def pending(self) -> list[dict]:
         return [r for r in self.data["requests"] if r["status"] == "pending"]
 
@@ -78,6 +82,21 @@ class FileStore:
             json.dump(state, f, indent=2, ensure_ascii=False)
 
 
+def _plain(value):
+    """DynamoDB returns numbers as Decimal, which json cannot write.
+
+    Everything the dashboard shows is a plain float or int, so convert on the
+    way out rather than teaching every caller about Decimal.
+    """
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    if isinstance(value, list):
+        return [_plain(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items()}
+    return value
+
+
 class DynamoStore:
     """Same interface, one table. Used by the Lambda handlers."""
 
@@ -98,7 +117,8 @@ class DynamoStore:
     def alerts(self) -> list[dict]:
         from boto3.dynamodb.conditions import Attr
         resp = self.table.scan(FilterExpression=Attr("kind").eq("alert"))
-        return sorted(resp.get("Items", []), key=lambda i: i.get("night", ""))
+        items = sorted(resp.get("Items", []), key=lambda i: i.get("night", ""))
+        return [_plain(i) for i in items]
 
     def alerted_for(self, night: str) -> bool:
         return "Item" in self.table.get_item(Key={"id": f"alert#{night}"})
@@ -106,10 +126,14 @@ class DynamoStore:
     def add_alert(self, alert: dict) -> None:
         self._put({"id": f"alert#{alert['night']}", "kind": "alert", **alert})
 
-    def pending(self) -> list[dict]:
+    def approvals(self) -> list[dict]:
         from boto3.dynamodb.conditions import Attr
-        resp = self.table.scan(FilterExpression=Attr("kind").eq("approval") & Attr("status").eq("pending"))
-        return resp.get("Items", [])
+        resp = self.table.scan(FilterExpression=Attr("kind").eq("approval"))
+        items = sorted(resp.get("Items", []), key=lambda i: i.get("created_at", ""))
+        return [_plain(i) for i in items]
+
+    def pending(self) -> list[dict]:
+        return [a for a in self.approvals() if a.get("status") == "pending"]
 
     def request(self, kind: str, night: str, payload: dict, reason: str) -> dict:
         existing = [r for r in self.pending() if r.get("req_kind") == kind and r.get("night") == night]

@@ -84,6 +84,30 @@ def api(event=None, context=None) -> dict:
     }
 
 
+def history(event=None, context=None) -> dict:
+    """Everything the run has done, read from the table when the page asks.
+
+    The nightly writes a snapshot into state.json; this answers with the
+    table as it is now, so an approval a person resolved this morning shows up
+    without waiting for tonight's run.
+    """
+    store = DynamoStore()
+    approvals = store.approvals()
+    body = {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "alerts": store.alerts(),
+        "approvals": approvals,
+        "pending": [a for a in approvals if a.get("status") == "pending"],
+    }
+    return {
+        "statusCode": 200,
+        "headers": {"content-type": "application/json; charset=utf-8",
+                    "cache-control": "no-store",
+                    "access-control-allow-origin": "*"},
+        "body": json.dumps(body, ensure_ascii=False),
+    }
+
+
 def approve(event=None, context=None) -> dict:
     """Approve or reject a pending request. Called by a person, not a schedule."""
     body = json.loads((event or {}).get("body") or "{}")

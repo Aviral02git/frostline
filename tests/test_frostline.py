@@ -126,6 +126,32 @@ class RunTest(unittest.TestCase):
             finally:
                 os.chdir(cwd)
 
+    def test_state_carries_the_approval_history(self):
+        rows, meta = load_replay(os.path.join(ROOT, "data/replay_night.json"))
+        with tempfile.TemporaryDirectory() as tmp:
+            cwd = os.getcwd()
+            os.chdir(tmp)
+            try:
+                os.makedirs("data", exist_ok=True)
+                os.makedirs("web", exist_ok=True)
+                self._run("data/approvals.json", rows, meta)
+                state, _ = self._run("data/approvals.json", rows, meta)
+                # the second run asked a person instead of alerting again, and
+                # the page can see both the alert and the open request
+                self.assertEqual(state["action"], "approval_requested")
+                self.assertEqual(len(state["alerts_sent"]), 1)
+                self.assertEqual(len(state["pending_approvals"]), 1)
+                self.assertEqual(state["approvals"][0]["status"], "pending")
+            finally:
+                os.chdir(cwd)
+
+    def test_dynamo_numbers_are_plain_json(self):
+        from decimal import Decimal
+        from frostline.store import _plain
+        self.assertEqual(_plain({"a": Decimal("8.2"), "b": Decimal("3"), "c": [Decimal("1.5")]}),
+                         {"a": 8.2, "b": 3, "c": [1.5]})
+        json.dumps(_plain({"n": Decimal("8.2")}))
+
     def test_state_file_is_written(self):
         rows, meta = load_replay(os.path.join(ROOT, "data/replay_night.json"))
         with tempfile.TemporaryDirectory() as tmp:

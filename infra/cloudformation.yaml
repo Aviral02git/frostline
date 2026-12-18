@@ -109,6 +109,52 @@ Resources:
           FROSTLINE_MODE: !Ref Mode
           REPLAY_PATH: data/replay_night.json
 
+  HistoryFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: frostline-history
+      Runtime: python3.12
+      Handler: frostline.aws.handlers.history
+      Timeout: 10
+      MemorySize: 256
+      Role: !GetAtt FrostRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          FROST_TABLE: !Ref FrostTable
+
+  HistoryUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt HistoryFunction.Arn
+      AuthType: NONE
+      Cors:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+        AllowHeaders:
+          - content-type
+
+  # A public function URL needs both permissions: one for the URL, one for the
+  # function behind it.
+  HistoryUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref HistoryFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  HistoryUrlInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref HistoryFunction
+      Action: lambda:InvokeFunction
+      Principal: "*"
+
   EveningRule:
     Type: AWS::Events::Rule
     Properties:
@@ -138,3 +184,6 @@ Outputs:
     Value: !Ref AlertTopic
   FunctionName:
     Value: !Ref NightlyFunction
+  HistoryUrl:
+    Description: Alerts and approvals, read live from DynamoDB
+    Value: !GetAtt HistoryUrl.FunctionUrl
