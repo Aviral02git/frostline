@@ -11,7 +11,7 @@ Parameters:
     Description: Bucket that holds lambda.zip.
   ArtifactKey:
     Type: String
-    Default: lambda-v4.zip
+    Default: lambda-v6.zip
   Mode:
     Type: String
     Default: replay

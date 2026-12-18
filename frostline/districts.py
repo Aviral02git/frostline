@@ -19,6 +19,7 @@ from .config import Site
 from .decision import decide
 from .features import night_features
 from .model import RidgeModel
+from .notify import example as sms_example, sms_body
 from .service import outlook
 from .sources import fetch_forecast, to_hourly_map
 
@@ -52,6 +53,11 @@ def tonight(d: dict, now, days: int = 5) -> dict:
     decision = decide(first["night"], first["predicted_min_c"], first["forecast_min_c"],
                       site.threshold_c, first["features"])
     advisory = build_advisory(decision, site.name)
+    sms = {"tonight": sms_body(decision, d["district"])}
+    if decision.level != "warning":
+        # a warm night still has to show the product, so carry the wording the
+        # tool would have sent on a real warning night
+        sms["example"] = sms_example(d["district"])
     return {
         "district": d["district"],
         "state": d["state"],
@@ -70,6 +76,7 @@ def tonight(d: dict, now, days: int = 5) -> dict:
             "reasons": decision.reasons,
             "advisory": advisory,
         },
+        "sms": sms,
         "outlook": nights,
     }
 

@@ -139,6 +139,19 @@ Everything in the stack sits inside the AWS Free Plan allowance at this size: no
 charge. The local run is the same service code with the store swapped for JSON files (`frostline/store.py`), which
 is why the demo can also be shown without any network.
 
+## What a missed night costs, and what the alert says
+
+The page shows the SMS body the tool would send for the chosen district, and on a clear night it also shows the body
+it would have sent on a real warning night, 17 December 2024. No SMS is sent: an SMS to India costs money per
+message, so the tool does not spend it. Email alerts are wired through SNS and have no subscriber yet; adding an
+address to `frostline-app-AlertTopic` and clicking the confirmation link turns them on.
+
+The cost estimate on the page is built from three published numbers, not from a guess: Hisar's wheat yield of
+4,789 kg a hectare in 2023-24 (Haryana Water Resources Atlas 2025, Annexure VI), the wheat MSP of Rs 2,425 a quintal
+for 2025-26 (PIB, 16 October 2024), and ICAR's assessment of the 2002-03 cold wave, which put wheat yields 10-40%
+below the previous year in Agra. That gives Rs 4,700 to Rs 18,800 an acre. It is a range for the order of
+magnitude, from one district in one cold-wave year, not a Haryana average.
+
 ## Run it
 
 ```bash

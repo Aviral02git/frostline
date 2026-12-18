@@ -59,6 +59,11 @@
   .picker select { background: #0b0f14; color: var(--text); border: 1px solid var(--line);
                    border-radius: 10px; padding: 9px 12px; font-size: 15px; min-width: 240px; }
   .picker .where { color: var(--muted); font-size: 13px; }
+  pre.sms { background: #0b0f14; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+            font-size: 15px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; margin: 10px 0 0;
+            font-family: inherit; }
+  .money { font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+  .money small { font-size: 15px; color: var(--muted); font-weight: 400; }
   .empty { color: var(--muted); font-size: 15px; margin: 0; }
   .claim { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 20px; }
   .claim .big { font-size: 32px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; }
@@ -131,6 +136,34 @@
       </table>
     </div>
     <p class="note" id="history-note">—</p>
+  </section>
+
+  <section class="card alert-demo">
+    <h2>The alert, as it would go out</h2>
+    <p class="note" id="sms-label">—</p>
+    <pre class="sms" id="sms-body">—</pre>
+    <p class="note" id="sms-meta">—</p>
+    <p class="note" id="sms-example-label" hidden>—</p>
+    <pre class="sms" id="sms-example" hidden></pre>
+    <p class="note">One alert per night. A second attempt for the same night, or a change to the frost level,
+      waits for a person: it appears above as a pending approval instead of being sent.</p>
+    <p class="note">No SMS is sent, and none will be: an SMS to India costs money per message, so this tool does not
+      spend it. Email alerts are wired but have no subscriber yet. Adding an address to the SNS topic
+      <code>frostline-app-AlertTopic</code> and clicking the confirmation link that arrives turns them on. That is the
+      one step left, and it is his to take.</p>
+  </section>
+
+  <section class="card impact">
+    <h2>What a missed frost night costs</h2>
+    <div class="money" id="impact-money">₹4,700 to ₹18,800 <small>an acre of wheat</small></div>
+    <p class="note">Estimate, from three published numbers. Wheat in Hisar averaged 4,789 kg a hectare in 2023-24
+      (Haryana Water Resources Atlas 2025, Annexure VI, final estimates), about 19.4 quintals an acre. At the wheat
+      MSP of ₹2,425 a quintal for 2025-26 (PIB, 16 October 2024) that crop is worth roughly ₹47,000 an acre. ICAR's
+      assessment of the 2002-03 cold wave put wheat yields 10-40% below the previous year in Agra, so a frost night
+      at that severity costs 10-40% of the crop: about ₹4,700 to ₹18,800 an acre.</p>
+    <p class="note">What this is not: the 10-40% is ICAR's figure for one district in one cold-wave year, not a
+      Haryana average, and frost damage is patchy within a district. It shows the order of magnitude, not a promise
+      about any single field.</p>
   </section>
 
   <section class="card bench">
@@ -214,6 +247,31 @@ function renderCard(d) {
   where.textContent = d.station
     ? `calibrated to the ${d.station} station${km > 0 ? `, ${km} km from the district centre` : ''}`
     : '';
+
+  // the alert, in the words the tool would send
+  const sms = d.sms || {};
+  const tonight = sms.tonight;
+  document.getElementById('sms-label').textContent = tonight
+    ? `SMS body that would go out for ${d.district} tonight (${t.level}):`
+    : 'SMS body for this district is not available.';
+  document.getElementById('sms-body').textContent = tonight ? tonight.text : '—';
+  document.getElementById('sms-meta').textContent = tonight
+    ? `${tonight.chars} characters, sent as ${tonight.ucs2_parts} SMS part${tonight.ucs2_parts === 1 ? '' : 's'} ` +
+      `(Hindi is UCS-2: 70 characters a part). Not sent: no SMS path is paid for.`
+    : '';
+  const ex = sms.example;
+  const exLabel = document.getElementById('sms-example-label');
+  const exBox = document.getElementById('sms-example');
+  if (ex) {
+    exLabel.hidden = false;
+    exBox.hidden = false;
+    exLabel.textContent = `Tonight is ${t.level}, so here is the SMS the tool would have sent on a real warning ` +
+      `night, ${ex.night}, when it predicted 3.3 °C and the station recorded 1.6 °C:`;
+    exBox.textContent = ex.text;
+  } else {
+    exLabel.hidden = true;
+    exBox.hidden = true;
+  }
 
   const score = document.getElementById('district-score');
   const b = d.benchmark && d.benchmark.frostline;
