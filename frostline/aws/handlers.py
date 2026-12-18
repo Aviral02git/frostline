@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from ..store import DynamoStore
 from ..config import DEFAULT_SITE
@@ -23,22 +24,40 @@ from ..model import RidgeModel
 from ..service import run
 from ..sources import fetch_forecast, load_replay
 
+SITE_TZ = ZoneInfo("Asia/Kolkata")
+
+
 def _sns():
     import boto3
     return boto3.client("sns")
 
 
+def _site_now() -> datetime:
+    """Local time at the site, as a naive datetime like the hourly rows.
+
+    Lambda runs on UTC; the forecast hours are keyed in Asia/Kolkata, so a run
+    that started at 18:30 IST must not be treated as 18:30 UTC or the night it
+    looks at slides by a day.
+    """
+    return datetime.now(SITE_TZ).replace(tzinfo=None)
+
+
 def nightly(event=None, context=None) -> dict:
     site = DEFAULT_SITE
     model = RidgeModel.load(os.environ.get("MODEL_PATH", "model.json"))
+    now = _site_now()
     if os.environ.get("FROSTLINE_MODE") == "replay":
         rows, meta = load_replay(os.environ.get("REPLAY_PATH", "data/replay_night.json"))
         source = meta["label"]
+        if meta.get("night"):
+            # the replay is one recorded stretch of hours: anchor the run to
+            # the night it recorded, so the demo answers the same on any day
+            now = datetime.fromisoformat(meta["night"])
     else:
         rows = fetch_forecast(site, days=7)
         source = "scheduled run"
     store = DynamoStore()
-    state = run(site, rows, model, store, source=source)
+    state = run(site, rows, model, store, source=source, now=now)
 
     published = False
     if state["action"] == "alert_sent":

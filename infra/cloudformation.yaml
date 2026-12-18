@@ -1,5 +1,4 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Transform: AWS::Serverless-2016-10-31
 Description: >
   FrostLine. EventBridge fires the nightly decision at 18:00 IST, the Lambda
   decides in code, DynamoDB keeps state, alerts and approvals, SNS carries the
@@ -17,14 +16,6 @@ Parameters:
     Type: String
     Default: replay
     AllowedValues: [replay, live]
-    Description: replay runs the recorded night so the dashboard has something to show; live reads tonight's forecast.
-
-Globals:
-  Function:
-    Runtime: python3.12
-    Timeout: 60
-    MemorySize: 256
-    Handler: frostline.aws.handlers.nightly
 
 Resources:
   FrostTable:
@@ -98,10 +89,17 @@ Resources:
                 Resource: !Sub "arn:aws:s3:::${DashboardBucket}/state.json"
 
   NightlyFunction:
-    Type: AWS::Serverless::Function
+    Type: AWS::Lambda::Function
     Properties:
-      CodeUri: !Sub "s3://${ArtifactBucket}/${ArtifactKey}"
+      FunctionName: frostline-nightly
+      Runtime: python3.12
+      Handler: frostline.aws.handlers.nightly
+      Timeout: 60
+      MemorySize: 256
       Role: !GetAtt FrostRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
       Environment:
         Variables:
           FROST_TABLE: !Ref FrostTable
@@ -110,12 +108,25 @@ Resources:
           STATE_BUCKET: !Ref DashboardBucket
           FROSTLINE_MODE: !Ref Mode
           REPLAY_PATH: data/replay_night.json
-      Events:
-        Evening:
-          Type: Schedule
-          Properties:
-            Schedule: cron(30 12 * * ? *)
-            Description: 18:00 Asia/Kolkata, before the cold hours
+
+  EveningRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: frostline-evening
+      Description: 18:00 Asia/Kolkata, before the cold hours
+      ScheduleExpression: cron(30 12 * * ? *)
+      State: ENABLED
+      Targets:
+        - Id: nightly
+          Arn: !GetAtt NightlyFunction.Arn
+
+  AllowEvents:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref NightlyFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt EveningRule.Arn
 
 Outputs:
   DashboardUrl:

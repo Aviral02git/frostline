@@ -43,7 +43,7 @@ changing the frost threshold, creates an **approval request** that a person has 
 | Criterion | Where it is |
 | --- | --- |
 | Idea and impact | One field, one night, one number the farmer acts on. The gap between the app's number and the field's number is the whole product (`frostline/decision.py`). |
-| Built on AWS | The nightly job is written as EventBridge schedule → Lambda → DynamoDB + SNS, with the dashboard as a static S3 site: `frostline/aws/` holds the handlers, `deploy.py` creates the stack and `infra/template.yaml` is the same stack in SAM. It is not deployed; the handlers and the local CLI call the same `service.run`. |
+| Built on AWS | Running: EventBridge fires a Lambda every evening at 18:00 IST, the run is stored in DynamoDB, an alert would go out through SNS, and the dashboard is a static S3 site that shows the stored state. `frostline/aws/` holds the handlers, `infra/cloudformation.yaml` is the stack, `deploy.py` builds the same thing from a terminal. The handlers and the local CLI call the same `service.run`. |
 | Design and usability | One screen: tonight's level, the two numbers side by side, the advisory in Hindi, the next four nights, and why (`web/index.html`). |
 | The execution | `make demo` runs end to end in about a second, offline. `make test` runs 10 tests, including one that fails if the model stops beating the raw forecast on the held-out winters. |
 | The demo video | Under three minutes, built around one replay of 17 December 2024: the app said 5.2 °C, FrostLine said 3.3 °C, the station recorded 1.6 °C. |
@@ -105,18 +105,33 @@ How it is measured, fixed before the first run:
 - On very clear, very calm nights the model still runs warm: 17 December 2024 it predicted 3.3 °C against an
   observed 1.6 °C. It warned, but by less than the night deserved.
 
-## Deployment status: not deployed
+## Deployment status: running
 
-**This project is not running on AWS.** There is no live URL. The demo runs locally, with one command and no
-network.
+The dashboard is live:
 
-The AWS path is written and included, and has not been run: `deploy.py` creates the table, the topic, the execution
-role, both functions, the HTTP API, the schedule and the dashboard bucket, and `python3 deploy.py --dry-run` prints
-that plan without creating anything. `infra/template.yaml` is the same stack as a SAM template. Nothing it would
-create bills by the hour at this size (no EC2, no NAT, no RDS), but it is a plan, not a deployment.
+**http://frostline-app-dashboardbucket-rbvkhjr3ob7a.s3-website.ap-southeast-2.amazonaws.com**
 
-The local run is the same service code with the store swapped for JSON files (`frostline/store.py`), which is why
-the demo can be shown without claiming anything that is not running.
+What runs there, in the `frostline-app` CloudFormation stack (region `ap-southeast-2`):
+
+| Piece | What it does |
+| --- | --- |
+| EventBridge `frostline-evening` | `cron(30 12 * * ? *)`, which is 18:00 Asia/Kolkata, once a night |
+| Lambda `frostline-nightly` | fetches the live Open-Meteo forecast for Hissar, predicts each of the next five nights, writes the state |
+| DynamoDB `frostline-app-FrostTable` | the run's memory: latest state, alerts sent, pending approvals |
+| SNS `frostline-app-AlertTopic` | carries a warning. No subscriber is attached yet, so nothing is mailed; adding one is a subscription, not a deploy |
+| S3 `frostline-app-dashboardbucket` | the static dashboard and the `state.json` the run publishes next to it |
+
+The deployed function reads the **live forecast**, so the numbers on that page are tonight's, not a replay. The
+replay path (`FROSTLINE_MODE=replay`) is still there for the offline demo, and it anchors to the night the recording
+covers, so it answers the same on any day.
+
+It was deployed from the console, not from a laptop: the code archive goes into an S3 bucket and the stack is
+created from `infra/cloudformation.yaml`, so no AWS key was ever handled outside the browser. `deploy.py` does the
+same thing from a terminal for anyone who prefers that.
+
+Everything in the stack sits inside the AWS Free Plan allowance at this size: no EC2, no NAT, no RDS, no per-hour
+charge. The local run is the same service code with the store swapped for JSON files (`frostline/store.py`), which
+is why the demo can also be shown without any network.
 
 ## Run it
 
@@ -126,7 +141,7 @@ make test        # 10 tests
 make evaluate    # rebuild the benchmark tables
 make run         # live forecast for Hissar tonight
 make serve       # dashboard at http://localhost:8000
-python3 deploy.py --dry-run   # what the AWS deploy would create
+python3 deploy.py --dry-run   # what the AWS deploy creates
 ```
 
 Python 3.10+, standard library only. No keys needed for anything above; the Hindi advisory uses a model only if
