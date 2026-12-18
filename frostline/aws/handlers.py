@@ -21,7 +21,7 @@ from ..store import DynamoStore
 from ..config import DEFAULT_SITE
 from ..model import RidgeModel
 from ..service import run
-from ..sources import fetch_forecast
+from ..sources import fetch_forecast, load_replay
 
 def _sns():
     import boto3
@@ -31,9 +31,14 @@ def _sns():
 def nightly(event=None, context=None) -> dict:
     site = DEFAULT_SITE
     model = RidgeModel.load(os.environ.get("MODEL_PATH", "model.json"))
-    rows = fetch_forecast(site, days=7)
+    if os.environ.get("FROSTLINE_MODE") == "replay":
+        rows, meta = load_replay(os.environ.get("REPLAY_PATH", "data/replay_night.json"))
+        source = meta["label"]
+    else:
+        rows = fetch_forecast(site, days=7)
+        source = "scheduled run"
     store = DynamoStore()
-    state = run(site, rows, model, store, source="scheduled run")
+    state = run(site, rows, model, store, source=source)
 
     published = False
     if state["action"] == "alert_sent":

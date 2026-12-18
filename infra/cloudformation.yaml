@@ -1,0 +1,129 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  FrostLine. EventBridge fires the nightly decision at 18:00 IST, the Lambda
+  decides in code, DynamoDB keeps state, alerts and approvals, SNS carries the
+  warning, and the dashboard is a static page in S3 that the same Lambda
+  updates. Everything here is inside the always-free allowance at this size.
+
+Parameters:
+  ArtifactBucket:
+    Type: String
+    Description: Bucket that holds lambda.zip.
+  ArtifactKey:
+    Type: String
+    Default: lambda.zip
+  Mode:
+    Type: String
+    Default: replay
+    AllowedValues: [replay, live]
+    Description: replay runs the recorded night so the dashboard has something to show; live reads tonight's forecast.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 60
+    MemorySize: 256
+    Handler: frostline.aws.handlers.nightly
+
+Resources:
+  FrostTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: FrostLine
+
+  DashboardBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerPreferred
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: index.html
+
+  DashboardPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DashboardBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PublicRead
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "arn:aws:s3:::${DashboardBucket}/*"
+
+  FrostRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: frostline-data
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Scan]
+                Resource: !GetAtt FrostTable.Arn
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref AlertTopic
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "arn:aws:s3:::${DashboardBucket}/state.json"
+
+  NightlyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: !Sub "s3://${ArtifactBucket}/${ArtifactKey}"
+      Role: !GetAtt FrostRole.Arn
+      Environment:
+        Variables:
+          FROST_TABLE: !Ref FrostTable
+          ALERT_TOPIC_ARN: !Ref AlertTopic
+          MODEL_PATH: model.json
+          STATE_BUCKET: !Ref DashboardBucket
+          FROSTLINE_MODE: !Ref Mode
+          REPLAY_PATH: data/replay_night.json
+      Events:
+        Evening:
+          Type: Schedule
+          Properties:
+            Schedule: cron(30 12 * * ? *)
+            Description: 18:00 Asia/Kolkata, before the cold hours
+
+Outputs:
+  DashboardUrl:
+    Description: The dashboard, served from S3
+    Value: !Sub "http://${DashboardBucket}.s3-website.${AWS::Region}.amazonaws.com"
+  TableName:
+    Value: !Ref FrostTable
+  TopicArn:
+    Value: !Ref AlertTopic
+  FunctionName:
+    Value: !Ref NightlyFunction

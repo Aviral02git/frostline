@@ -136,6 +136,17 @@ class DynamoStore:
     def save_state(self, state: dict) -> None:
         self._put({"id": "state#latest", "kind": "state",
                    "payload": json.dumps(state, ensure_ascii=False)})
+        bucket = os.environ.get("STATE_BUCKET")
+        if bucket:
+            # the dashboard is a static page in the same bucket, so the run
+            # publishes the state it renders as a plain file next to it
+            import boto3
+            boto3.client("s3").put_object(
+                Bucket=bucket, Key="state.json",
+                Body=json.dumps(state, ensure_ascii=False).encode(),
+                ContentType="application/json; charset=utf-8",
+                CacheControl="no-store",
+            )
 
     def latest_state(self) -> dict | None:
         item = self.table.get_item(Key={"id": "state#latest"}).get("Item")
