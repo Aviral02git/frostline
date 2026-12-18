@@ -205,7 +205,7 @@ function renderState(s) {
   document.getElementById('station').textContent = s.site.station;
 }
 
-function renderHistory(h, s, live) {
+function renderHistory(h, s, how) {
   const alerts = (h && h.alerts) || (s && s.alerts_sent) || [];
   const approvals = (h && h.approvals) || (s && s.approvals) || [];
   const pending = (h && h.pending) || (s && s.pending_approvals) || [];
@@ -226,9 +226,11 @@ function renderHistory(h, s, live) {
     `<tr><td>${esc(a.night)}</td><td>${esc(a.req_kind || a.kind || '')}</td><td>${esc(a.reason)}</td>` +
     `<td>${esc(a.status)}</td></tr>`).join('');
 
-  document.getElementById('history-note').textContent = live
+  document.getElementById('history-note').textContent = how === 'live'
     ? 'Read from DynamoDB when this page loaded, so an approval resolved this morning shows without waiting for the evening run.'
-    : 'From the last run\'s snapshot of DynamoDB (the live history endpoint did not answer).';
+    : how === 'published'
+      ? 'Read from the history the evening run published from DynamoDB, next to this page.'
+      : 'From the last run\'s snapshot of DynamoDB (the live history endpoint and history.json did not answer).';
 }
 
 function renderBenchmark(b) {
@@ -263,11 +265,17 @@ function renderBenchmark(b) {
   renderState(s);
   renderBenchmark(bench);
 
+  // Three sources, best first: the live endpoint, the copy the run publishes
+  // next to this page, then the snapshot inside state.json.
   let h = null;
+  let how = 'snapshot';
   if (histUrl) {
-    try { h = await getJSONCrossOrigin(histUrl); } catch (e) { h = null; }
+    try { h = await getJSONCrossOrigin(histUrl); how = 'live'; } catch (e) { h = null; }
   }
-  renderHistory(h, s, Boolean(h));
+  if (!h) {
+    try { h = await getJSON('./history.json'); how = 'published'; } catch (e) { h = null; }
+  }
+  renderHistory(h, s, how);
 })();
 </script>
 </body>

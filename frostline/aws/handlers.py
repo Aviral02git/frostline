@@ -58,6 +58,7 @@ def nightly(event=None, context=None) -> dict:
         source = "scheduled run"
     store = DynamoStore()
     state = run(site, rows, model, store, source=source, now=now)
+    _publish_history(store)
 
     published = False
     if state["action"] == "alert_sent":
@@ -84,6 +85,34 @@ def api(event=None, context=None) -> dict:
     }
 
 
+def _history_body(store) -> dict:
+    approvals = store.approvals()
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "alerts": store.alerts(),
+        "approvals": approvals,
+        "pending": [a for a in approvals if a.get("status") == "pending"],
+    }
+
+
+def _publish_history(store) -> None:
+    """Write the same history the endpoint serves next to the page.
+
+    The page can then read it without a cross-origin call, and the endpoint
+    stays the live path for anyone whose browser allows it.
+    """
+    bucket = os.environ.get("STATE_BUCKET")
+    if not bucket:
+        return
+    import boto3
+    boto3.client("s3").put_object(
+        Bucket=bucket, Key="history.json",
+        Body=json.dumps(_history_body(store), ensure_ascii=False).encode(),
+        ContentType="application/json; charset=utf-8",
+        CacheControl="no-store",
+    )
+
+
 def history(event=None, context=None) -> dict:
     """Everything the run has done, read from the table when the page asks.
 
@@ -91,14 +120,7 @@ def history(event=None, context=None) -> dict:
     table as it is now, so an approval a person resolved this morning shows up
     without waiting for tonight's run.
     """
-    store = DynamoStore()
-    approvals = store.approvals()
-    body = {
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "alerts": store.alerts(),
-        "approvals": approvals,
-        "pending": [a for a in approvals if a.get("status") == "pending"],
-    }
+    body = _history_body(DynamoStore())
     return {
         "statusCode": 200,
         "headers": {"content-type": "application/json; charset=utf-8",

@@ -11,7 +11,7 @@ Parameters:
     Description: Bucket that holds lambda.zip.
   ArtifactKey:
     Type: String
-    Default: lambda.zip
+    Default: lambda-v2.zip
   Mode:
     Type: String
     Default: replay
@@ -46,8 +46,8 @@ Resources:
         Rules:
           - ObjectOwnership: BucketOwnerPreferred
       WebsiteConfiguration:
-        IndexDocument: index.html
-        ErrorDocument: index.html
+        IndexDocument: dashboard.html
+        ErrorDocument: dashboard.html
 
   DashboardPolicy:
     Type: AWS::S3::BucketPolicy
@@ -86,7 +86,9 @@ Resources:
                 Resource: !Ref AlertTopic
               - Effect: Allow
                 Action: s3:PutObject
-                Resource: !Sub "arn:aws:s3:::${DashboardBucket}/state.json"
+                Resource:
+                  - !Sub "arn:aws:s3:::${DashboardBucket}/state.json"
+                  - !Sub "arn:aws:s3:::${DashboardBucket}/history.json"
 
   NightlyFunction:
     Type: AWS::Lambda::Function
