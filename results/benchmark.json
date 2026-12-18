@@ -49,6 +49,116 @@
           "csi": 0.536,
           "cold_nights": 41
         }
+      },
+      "by_winter": {
+        "2022-23": {
+          "nights": 107,
+          "cold_nights": 17,
+          "rules": {
+            "raw_forecast": {
+              "tp": 5,
+              "fp": 1,
+              "fn": 12,
+              "tn": 89,
+              "pod": 0.294,
+              "far": 0.167,
+              "csi": 0.278,
+              "cold_nights": 17
+            },
+            "bias_corrected_forecast": {
+              "tp": 13,
+              "fp": 7,
+              "fn": 4,
+              "tn": 83,
+              "pod": 0.765,
+              "far": 0.35,
+              "csi": 0.542,
+              "cold_nights": 17
+            },
+            "frostline": {
+              "tp": 11,
+              "fp": 4,
+              "fn": 6,
+              "tn": 86,
+              "pod": 0.647,
+              "far": 0.267,
+              "csi": 0.524,
+              "cold_nights": 17
+            }
+          }
+        },
+        "2023-24": {
+          "nights": 113,
+          "cold_nights": 13,
+          "rules": {
+            "raw_forecast": {
+              "tp": 4,
+              "fp": 3,
+              "fn": 9,
+              "tn": 97,
+              "pod": 0.308,
+              "far": 0.429,
+              "csi": 0.25,
+              "cold_nights": 13
+            },
+            "bias_corrected_forecast": {
+              "tp": 12,
+              "fp": 12,
+              "fn": 1,
+              "tn": 88,
+              "pod": 0.923,
+              "far": 0.5,
+              "csi": 0.48,
+              "cold_nights": 13
+            },
+            "frostline": {
+              "tp": 11,
+              "fp": 10,
+              "fn": 2,
+              "tn": 90,
+              "pod": 0.846,
+              "far": 0.476,
+              "csi": 0.478,
+              "cold_nights": 13
+            }
+          }
+        },
+        "2024-25": {
+          "nights": 103,
+          "cold_nights": 11,
+          "rules": {
+            "raw_forecast": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 11,
+              "tn": 92,
+              "pod": 0.0,
+              "far": 0.0,
+              "csi": 0.0,
+              "cold_nights": 11
+            },
+            "bias_corrected_forecast": {
+              "tp": 7,
+              "fp": 3,
+              "fn": 4,
+              "tn": 89,
+              "pod": 0.636,
+              "far": 0.3,
+              "csi": 0.5,
+              "cold_nights": 11
+            },
+            "frostline": {
+              "tp": 8,
+              "fp": 1,
+              "fn": 3,
+              "tn": 91,
+              "pod": 0.727,
+              "far": 0.111,
+              "csi": 0.667,
+              "cold_nights": 11
+            }
+          }
+        }
       }
     },
     "3.0": {
@@ -83,6 +193,116 @@
           "far": 0.429,
           "csi": 0.414,
           "cold_nights": 20
+        }
+      },
+      "by_winter": {
+        "2022-23": {
+          "nights": 107,
+          "cold_nights": 8,
+          "rules": {
+            "raw_forecast": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 6,
+              "tn": 99,
+              "pod": 0.25,
+              "far": 0.0,
+              "csi": 0.25,
+              "cold_nights": 8
+            },
+            "bias_corrected_forecast": {
+              "tp": 7,
+              "fp": 7,
+              "fn": 1,
+              "tn": 92,
+              "pod": 0.875,
+              "far": 0.5,
+              "csi": 0.467,
+              "cold_nights": 8
+            },
+            "frostline": {
+              "tp": 5,
+              "fp": 4,
+              "fn": 3,
+              "tn": 95,
+              "pod": 0.625,
+              "far": 0.444,
+              "csi": 0.417,
+              "cold_nights": 8
+            }
+          }
+        },
+        "2023-24": {
+          "nights": 113,
+          "cold_nights": 5,
+          "rules": {
+            "raw_forecast": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 5,
+              "tn": 108,
+              "pod": 0.0,
+              "far": 0.0,
+              "csi": 0.0,
+              "cold_nights": 5
+            },
+            "bias_corrected_forecast": {
+              "tp": 5,
+              "fp": 14,
+              "fn": 0,
+              "tn": 94,
+              "pod": 1.0,
+              "far": 0.737,
+              "csi": 0.263,
+              "cold_nights": 5
+            },
+            "frostline": {
+              "tp": 3,
+              "fp": 4,
+              "fn": 2,
+              "tn": 104,
+              "pod": 0.6,
+              "far": 0.571,
+              "csi": 0.333,
+              "cold_nights": 5
+            }
+          }
+        },
+        "2024-25": {
+          "nights": 103,
+          "cold_nights": 7,
+          "rules": {
+            "raw_forecast": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 7,
+              "tn": 96,
+              "pod": 0.0,
+              "far": 0.0,
+              "csi": 0.0,
+              "cold_nights": 7
+            },
+            "bias_corrected_forecast": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 4,
+              "tn": 96,
+              "pod": 0.429,
+              "far": 0.0,
+              "csi": 0.429,
+              "cold_nights": 7
+            },
+            "frostline": {
+              "tp": 4,
+              "fp": 1,
+              "fn": 3,
+              "tn": 95,
+              "pod": 0.571,
+              "far": 0.2,
+              "csi": 0.5,
+              "cold_nights": 7
+            }
+          }
         }
       }
     }

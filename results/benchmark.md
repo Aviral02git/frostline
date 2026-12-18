@@ -26,6 +26,14 @@ Fitted on 330 nights (2019-20, 2020-21, 2021-22); reported on 323 nights it neve
 | bias corrected forecast | 15 | 21 | 5 | 0.75 | 0.583 | 0.366 |
 | frostline | 12 | 9 | 8 | 0.6 | 0.429 | 0.414 |
 
+## Winter by winter, threshold 4.0 C
+
+| winter | nights | cold nights | raw caught | bias-corrected caught | frostline caught | frostline false alarms |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2022-23 | 107 | 17 | 5 | 13 | 11 | 4 |
+| 2023-24 | 113 | 13 | 4 | 12 | 11 | 10 |
+| 2024-25 | 103 | 11 | 0 | 7 | 8 | 1 |
+
 POD = share of cold nights caught, FAR = share of warnings that were wrong,
 CSI = overall skill (1.0 is perfect, 0 is useless).
 

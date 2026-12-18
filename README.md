@@ -74,6 +74,14 @@ changing the frost threshold, creates an **approval request** that a person has 
 | bias corrected forecast | 15 | 21 | 5 | 0.75 | 0.58 | 0.37 |
 | frostline | 12 | 9 | 8 | 0.60 | 0.43 | 0.41 |
 
+Winter by winter, at the 4 °C level (so one good winter cannot carry the result):
+
+| winter | nights | cold nights | raw caught | bias-corrected caught | frostline caught | frostline false alarms |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2022-23 | 107 | 17 | 5 | 13 | 11 | 4 |
+| 2023-24 | 113 | 13 | 4 | 12 | 11 | 10 |
+| 2024-25 | 103 | 11 | 0 | 7 | 8 | 1 |
+
 How it is measured, fixed before the first run:
 
 - **Target**: the observed daily minimum at station IN006031000 (Hissar), from NOAA GHCN-Daily. The label never

@@ -66,6 +66,15 @@ def main() -> None:
             "cold_nights_test": sum(1 for r in test if r["tmin_obs"] <= threshold),
             "rules": {name: metrics(test, fn, threshold) for name, fn in rules.items()},
         }
+        # the same rules, winter by winter, so one good winter cannot carry the result
+        results["thresholds"][key]["by_winter"] = {}
+        for winter in sorted(TEST_WINTERS):
+            rows_w = [r for r in test if winter_of(r["date"]) == winter]
+            results["thresholds"][key]["by_winter"][winter] = {
+                "nights": len(rows_w),
+                "cold_nights": sum(1 for r in rows_w if r["tmin_obs"] <= threshold),
+                "rules": {name: metrics(rows_w, fn, threshold) for name, fn in rules.items()},
+            }
 
     with open("results/benchmark.json", "w") as f:
         json.dump(results, f, indent=2)
@@ -97,6 +106,15 @@ def main() -> None:
                 f"| {name.replace('_', ' ')} | {m['tp']} | {m['fp']} | {m['fn']} | "
                 f"{m['pod']} | {m['far']} | {m['csi']} |"
             )
+    lines += ["", "## Winter by winter, threshold 4.0 C", "",
+              "| winter | nights | cold nights | raw caught | bias-corrected caught | frostline caught | frostline false alarms |",
+              "| --- | --- | --- | --- | --- | --- | --- |"]
+    for winter, block in results["thresholds"]["4.0"]["by_winter"].items():
+        r = block["rules"]
+        lines.append(
+            f"| {winter} | {block['nights']} | {block['cold_nights']} | {r['raw_forecast']['tp']} | "
+            f"{r['bias_corrected_forecast']['tp']} | {r['frostline']['tp']} | {r['frostline']['fp']} |"
+        )
     lines += [
         "",
         "POD = share of cold nights caught, FAR = share of warnings that were wrong,",
