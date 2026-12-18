@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrostLine — tonight</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #151b23; --line: #232b36; --text: #e6edf3; --muted: #8b949e;
+    --warn: #ff7a45; --watch: #e3b341; --clear: #3fb950;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+           border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .02em; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  .meta { color: var(--muted); font-size: 13px; text-align: right; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+          padding: 22px 24px; margin-top: 22px; }
+  .top { display: flex; align-items: center; gap: 14px; }
+  .badge { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+           padding: 6px 12px; border-radius: 999px; }
+  .badge.warning { background: rgba(255,122,69,.15); color: var(--warn); border: 1px solid rgba(255,122,69,.4); }
+  .badge.watch { background: rgba(227,179,65,.13); color: var(--watch); border: 1px solid rgba(227,179,65,.4); }
+  .badge.clear { background: rgba(63,185,80,.13); color: var(--clear); border: 1px solid rgba(63,185,80,.4); }
+  .night { color: var(--muted); font-size: 14px; }
+  .numbers { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-top: 22px; }
+  .num .label { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+  .num .value { font-size: 44px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .num .value small { font-size: 20px; color: var(--muted); font-weight: 400; }
+  .num.frost .value { color: var(--warn); }
+  .advisory { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .advisory .hi { font-size: 22px; line-height: 1.6; }
+  .advisory .en { color: var(--muted); font-size: 14px; margin-top: 10px; }
+  .mode { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .why { margin-top: 20px; }
+  .why h2, .outlook h2, .alerts h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em;
+                                     color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .why ul { margin: 0; padding-left: 18px; color: var(--text); }
+  .why li { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+  td.lvl { font-weight: 600; }
+  td.lvl.warning { color: var(--warn); } td.lvl.watch { color: var(--watch); } td.lvl.clear { color: var(--clear); }
+  .approval { margin-top: 22px; border: 1px solid rgba(227,179,65,.5); background: rgba(227,179,65,.08);
+              border-radius: 12px; padding: 16px 18px; }
+  .approval b { color: var(--watch); }
+  footer { color: var(--muted); font-size: 12px; margin-top: 34px; border-top: 1px solid var(--line); padding-top: 14px; }
+  code { background: #0b0f14; padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>FrostLine <span id="place">—</span></h1>
+    <div class="meta"><div id="generated">—</div><div id="source">—</div></div>
+  </header>
+
+  <section class="card">
+    <div class="top">
+      <span id="level" class="badge clear">clear</span>
+      <span class="night">night of <b id="night">—</b></span>
+    </div>
+    <div class="numbers">
+      <div class="num frost"><div class="label">FrostLine predicts</div>
+        <div class="value"><span id="pred">—</span><small> °C</small></div></div>
+      <div class="num"><div class="label">weather app shows</div>
+        <div class="value"><span id="app">—</span><small> °C</small></div></div>
+      <div class="num"><div class="label">frost level</div>
+        <div class="value"><span id="thr">—</span><small> °C</small></div></div>
+    </div>
+    <div class="advisory">
+      <div class="hi" id="hi">—</div>
+      <div class="en" id="en">—</div>
+      <div class="mode" id="mode">—</div>
+    </div>
+    <div class="why"><h2>Why</h2><ul id="reasons"></ul></div>
+  </section>
+
+  <section class="card outlook">
+    <h2>Next nights</h2>
+    <table>
+      <thead><tr><th>night</th><th>predicted</th><th>app</th><th>level</th></tr></thead>
+      <tbody id="outlook"></tbody>
+    </table>
+  </section>
+
+  <div id="approval"></div>
+
+  <section class="card alerts">
+    <h2>Alerts sent</h2>
+    <table>
+      <thead><tr><th>night</th><th>sent at</th><th>predicted</th></tr></thead>
+      <tbody id="alerts"></tbody>
+    </table>
+  </section>
+
+  <footer>
+    Predicted minimum is a calibrated estimate of what station <span id="station">—</span> will record, not a
+    measurement. Threshold: cold-wave level for the plains. Alerts for a night are sent once; a second one waits
+    for approval.
+  </footer>
+</div>
+<script>
+fetch('./state.json', {cache: 'no-store'}).then(r => r.json()).then(s => {
+  const t = s.tonight;
+  document.getElementById('place').textContent = s.site.name;
+  document.getElementById('generated').textContent = 'generated ' + s.generated_at.replace('T', ' ');
+  document.getElementById('source').textContent = s.source;
+  const badge = document.getElementById('level');
+  badge.textContent = t.level; badge.className = 'badge ' + t.level;
+  document.getElementById('night').textContent = t.night;
+  document.getElementById('pred').textContent = t.predicted_min_c.toFixed(1);
+  document.getElementById('app').textContent = t.forecast_min_c.toFixed(1);
+  document.getElementById('thr').textContent = t.threshold_c.toFixed(1);
+  document.getElementById('hi').textContent = t.advisory.hi;
+  document.getElementById('en').textContent = t.advisory.en;
+  document.getElementById('mode').textContent = 'advisory written by: ' + t.advisory.mode;
+  document.getElementById('reasons').innerHTML = t.reasons.map(r => '<li>' + r + '</li>').join('');
+  document.getElementById('outlook').innerHTML = s.outlook.slice(1).map(o =>
+    `<tr><td>${o.night}</td><td>${o.predicted_min_c.toFixed(1)} °C</td><td>${o.forecast_min_c.toFixed(1)} °C</td>` +
+    `<td class="lvl ${o.level}">${o.level}</td></tr>`).join('');
+  document.getElementById('alerts').innerHTML = s.alerts_sent.length
+    ? s.alerts_sent.slice().reverse().map(a =>
+        `<tr><td>${a.night}</td><td>${a.sent_at.replace('T', ' ')}</td><td>${a.predicted_min_c} °C</td></tr>`).join('')
+    : '<tr><td colspan="3" style="color:#8b949e">none yet</td></tr>';
+  document.getElementById('station').textContent = s.site.station;
+  if (s.approval) {
+    document.getElementById('approval').innerHTML =
+      `<div class="approval"><b>Waiting for approval</b> — ${s.approval.reason}. ` +
+      `Request <code>${s.approval.id}</code> for the night of ${s.approval.night}. ` +
+      `Approve with <code>make approve ID=${s.approval.id}</code>.</div>`;
+  }
+}).catch(e => {
+  document.getElementById('place').textContent = 'no state yet — run `make demo` first';
+});
+</script>
+</body>
+</html>
