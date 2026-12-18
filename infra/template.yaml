@@ -1,0 +1,110 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  FrostLine — nightly frost warning. EventBridge fires at 18:00 IST, the Lambda
+  decides, DynamoDB keeps the state, SNS carries the warning, S3 serves the
+  dashboard. Not deployed yet: `sam deploy --guided` is the one command.
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Description: Where the frost warning is emailed.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 60
+    MemorySize: 256
+
+Resources:
+  FrostTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: FrostLine
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlertEmail
+
+  DashboardBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      WebsiteConfiguration:
+        IndexDocument: index.html
+
+  NightlyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: frostline.aws.handlers.nightly
+      CodeUri: ../
+      Environment:
+        Variables:
+          FROST_TABLE: !Ref FrostTable
+          ALERT_TOPIC_ARN: !Ref AlertTopic
+          MODEL_PATH: model.json
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FrostTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AlertTopic.TopicName
+      Events:
+        Evening:
+          Type: Schedule
+          Properties:
+            Schedule: cron(30 12 * * ? *)   # 18:00 IST
+            Description: Evening run before the cold hours
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: frostline.aws.handlers.api
+      CodeUri: ../
+      Environment:
+        Variables:
+          FROST_TABLE: !Ref FrostTable
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref FrostTable
+      Events:
+        Tonight:
+          Type: HttpApi
+          Properties:
+            Path: /tonight
+            Method: GET
+
+  ApproveFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: frostline.aws.handlers.approve
+      CodeUri: ../
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FrostTable
+      Events:
+        Approve:
+          Type: HttpApi
+          Properties:
+            Path: /approve
+            Method: POST
+
+Outputs:
+  TonightEndpoint:
+    Description: Dashboard data
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/tonight"
+  DashboardBucketName:
+    Value: !Ref DashboardBucket
