@@ -177,6 +177,34 @@ class RunTest(unittest.TestCase):
                          {"a": 8.2, "b": 3, "c": [1.5]})
         json.dumps(_plain({"n": Decimal("8.2")}))
 
+    def test_a_racing_second_alert_becomes_an_approval(self):
+        """The table refuses the second write; the run must not send twice."""
+        from datetime import timedelta
+        from frostline.store import AlreadyAlerted
+        rows, meta = load_replay(os.path.join(ROOT, "data/replay_night.json"))
+        model = RidgeModel.load(os.path.join(ROOT, "model.json"))
+
+        class RacingStore(FileStore):
+            def alerted_for(self, night):
+                return False          # the check says "nothing sent yet"
+
+            def add_alert(self, alert):
+                raise AlreadyAlerted(alert["night"])   # but the write is refused
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cwd = os.getcwd()
+            os.chdir(tmp)
+            try:
+                os.makedirs("web", exist_ok=True)
+                evening = datetime.fromisoformat(meta["night"])
+                store = RacingStore("data/race.json")
+                state = run(DEFAULT_SITE, rows, model, store,
+                            source="test", now=evening - timedelta(days=1))
+                self.assertEqual(state["action"], "approval_requested")
+                self.assertEqual(len(store.pending()), 1)
+            finally:
+                os.chdir(cwd)
+
     def test_state_file_is_written(self):
         rows, meta = load_replay(os.path.join(ROOT, "data/replay_night.json"))
         with tempfile.TemporaryDirectory() as tmp:

@@ -68,13 +68,26 @@ def run(site: Site, rows: list[dict], model: RidgeModel, store,
             )
             action = "approval_requested"
         else:
-            store.add_alert({
-                "night": decision.night,
-                "sent_at": now.isoformat(timespec="seconds"),
-                "level": decision.level,
-                "predicted_min_c": decision.predicted_min_c,
-            })
-            action = "alert_sent"
+            try:
+                store.add_alert({
+                    "night": decision.night,
+                    "sent_at": now.isoformat(timespec="seconds"),
+                    "level": decision.level,
+                    "predicted_min_c": decision.predicted_min_c,
+                })
+                action = "alert_sent"
+            except Exception as exc:
+                # the table refused the write because this night already has an
+                # alert: treat it exactly like the check-then-write case
+                if exc.__class__.__name__ != "AlreadyAlerted":
+                    raise
+                request = store.request(
+                    kind="re_alert",
+                    night=decision.night,
+                    payload=decision.to_dict(),
+                    reason="an alert was already sent for this night; sending another needs a person to approve it",
+                )
+                action = "approval_requested"
 
     state = {
         "generated_at": now.isoformat(timespec="seconds"),

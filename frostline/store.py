@@ -82,6 +82,14 @@ class FileStore:
             json.dump(state, f, indent=2, ensure_ascii=False)
 
 
+class AlreadyAlerted(RuntimeError):
+    """This night already has an alert; a second one needs a person."""
+
+    def __init__(self, night: str):
+        super().__init__(f"an alert for {night} was already sent")
+        self.night = night
+
+
 def _plain(value):
     """DynamoDB returns numbers as Decimal, which json cannot write.
 
@@ -124,7 +132,22 @@ class DynamoStore:
         return "Item" in self.table.get_item(Key={"id": f"alert#{night}"})
 
     def add_alert(self, alert: dict) -> None:
-        self._put({"id": f"alert#{alert['night']}", "kind": "alert", **alert})
+        """Write the alert only if this night has none.
+
+        A conditional write, so two runs racing for the same night cannot both
+        alert: the second one raises AlreadyAlerted and becomes an approval
+        request instead.
+        """
+        from botocore.exceptions import ClientError
+        try:
+            self.table.put_item(
+                Item={"id": f"alert#{alert['night']}", "kind": "alert", **alert},
+                ConditionExpression="attribute_not_exists(id)",
+            )
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+                raise AlreadyAlerted(alert["night"]) from exc
+            raise
 
     def approvals(self) -> list[dict]:
         from boto3.dynamodb.conditions import Attr
