@@ -5,6 +5,8 @@ Creates, idempotently:
   SNS topic             carries the warning (no subscriber until you add one)
   Lambda  nightly       the decision, fired by EventBridge at 18:00 IST
   Lambda  api           the dashboard's only endpoint, GET /tonight
+  Lambda  subscribe     the page's email form, which subscribes an address to SNS
+  Function URL          public POST endpoint for that form
   HTTP API              routes /tonight to that Lambda
   EventBridge rule      cron(30 12 * * ? *) = 18:00 Asia/Kolkata
   S3 bucket             the dashboard, served as a static website
@@ -36,6 +38,7 @@ TABLE = "frostline-state"
 TOPIC = "frostline-alerts"
 NIGHTLY = "frostline-nightly"
 API_FN = "frostline-api"
+SUBSCRIBE_FN = "frostline-subscribe"
 RULE = "frostline-evening"
 SCHEDULE = "cron(30 12 * * ? *)"   # 18:00 Asia/Kolkata
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -135,6 +138,7 @@ def role_arn(lam=None) -> str:
             {"Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Scan"],
              "Resource": f"arn:aws:dynamodb:{REGION}:{account_id()}:table/{TABLE}"},
             {"Effect": "Allow", "Action": "sns:Publish", "Resource": "*"},
+            {"Effect": "Allow", "Action": "sns:Subscribe", "Resource": "*"},
         ],
     }))
     print(f"  iam       created role {ROLE}")
@@ -181,6 +185,32 @@ def ensure_api(apigw, lam, fn_arn: str, dry: bool) -> str | None:
     return url
 
 
+def ensure_function_url(lam, name: str, dry: bool) -> str | None:
+    """A public URL for a function, with the two permissions it needs."""
+    if dry:
+        print(f"  lambda    would create a function URL for {name}")
+        return None
+    try:
+        url = lam.get_function_url_config(FunctionName=name)["FunctionUrl"]
+    except ClientError:
+        cfg = lam.create_function_url_config(
+            FunctionName=name, AuthType="NONE",
+            Cors={"AllowOrigins": ["*"], "AllowMethods": ["POST"],
+                  "AllowHeaders": ["content-type"], "MaxAge": 3600})
+        url = cfg["FunctionUrl"]
+    for sid, action, extra in (("url-invoke", "lambda:InvokeFunctionUrl",
+                                {"FunctionUrlAuthType": "NONE"}),
+                               ("url-invoke-function", "lambda:InvokeFunction", {})):
+        try:
+            lam.add_permission(FunctionName=name, StatementId=sid, Action=action,
+                               Principal="*", **extra)
+        except ClientError as e:
+            if e.response["Error"]["Code"] != "ResourceConflictException":
+                raise
+    print(f"  lambda    url {url}")
+    return url
+
+
 def account_id() -> str:
     return boto3.client("sts", region_name=REGION).get_caller_identity()["Account"]
 
@@ -205,7 +235,7 @@ def ensure_rule(events, lam, fn_arn: str, dry: bool):
     print(f"  events    {RULE} -> {NIGHTLY}")
 
 
-def ensure_site(s3, api_url: str | None, dry: bool) -> str | None:
+def ensure_site(s3, api_url: str | None, subscribe_url: str | None, dry: bool) -> str | None:
     bucket = f"frostline-{account_id()}-{REGION}"
     if dry:
         print(f"  s3        would create {bucket} and upload the dashboard")
@@ -234,9 +264,14 @@ def ensure_site(s3, api_url: str | None, dry: bool) -> str | None:
     with open(os.path.join(ROOT, "web", "index.html"), "rb") as f:
         s3.put_object(Bucket=bucket, Key="index.html", Body=f.read(),
                       ContentType="text/html; charset=utf-8")
-    if api_url:
+    if api_url or subscribe_url:
+        cfg = {}
+        if api_url:
+            cfg["apiUrl"] = api_url
+        if subscribe_url:
+            cfg["subscribeUrl"] = subscribe_url
         s3.put_object(Bucket=bucket, Key="config.json",
-                      Body=json.dumps({"apiUrl": api_url}).encode(),
+                      Body=json.dumps(cfg).encode(),
                       ContentType="application/json")
     url = f"http://{bucket}.s3-website.{REGION}.amazonaws.com"
     print(f"  s3        {url}")
@@ -258,6 +293,7 @@ def main() -> int:
             f"  iam       create or reuse role {ROLE} (basic execution + table + publish)",
             f"  lambda    create {NIGHTLY} (frostline.aws.handlers.nightly)",
             f"  lambda    create {API_FN} (frostline.aws.handlers.api)",
+            f"  lambda    create {SUBSCRIBE_FN} (frostline.aws.handlers.subscribe) + public function URL",
             f"  apigw     create HTTP API, GET /tonight",
             f"  events    create {RULE} {SCHEDULE}",
             f"  s3        create frostline-<account>-{REGION} and upload the dashboard",
@@ -286,15 +322,20 @@ def main() -> int:
     api_arn = ensure_lambda(lam, API_FN, "frostline.aws.handlers.api", zip_path,
                             {"FROST_TABLE": TABLE}, dry)
     api_url = ensure_api(apigw, lam, api_arn, dry) if api_arn else None
+    sub_arn = ensure_lambda(lam, SUBSCRIBE_FN, "frostline.aws.handlers.subscribe", zip_path,
+                            {"ALERT_TOPIC_ARN": topic} if topic else {}, dry)
+    sub_url = ensure_function_url(lam, SUBSCRIBE_FN, dry) if sub_arn else None
     if nightly_arn:
         ensure_rule(events, lam, nightly_arn, dry)
-    site = ensure_site(s3, api_url, dry)
+    site = ensure_site(s3, api_url, sub_url, dry)
 
     print("\nDone.")
     if site:
         print(f"  dashboard: {site}")
     if api_url:
         print(f"  data:      {api_url}")
+    if sub_url:
+        print(f"  subscribe: {sub_url}")
     return 0
 
 

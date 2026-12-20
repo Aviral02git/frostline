@@ -222,5 +222,67 @@ class RunTest(unittest.TestCase):
                 os.chdir(cwd)
 
 
+class SubscribeTest(unittest.TestCase):
+    """The page's email form: a typo is refused, a real address goes to SNS.
+
+    The handler is called the way a function URL calls it, with boto3 stubbed,
+    so the test never needs AWS credentials or a network.
+    """
+
+    def setUp(self):
+        from frostline.aws import handlers
+        self.handlers = handlers
+        self._sns_before = handlers._sns
+        os.environ["ALERT_TOPIC_ARN"] = "arn:aws:sns:ap-southeast-2:000000000000:frostline-app-AlertTopic"
+        self.addCleanup(os.environ.pop, "ALERT_TOPIC_ARN", None)
+        self.addCleanup(setattr, handlers, "_sns", self._sns_before)
+
+    def _post(self, body):
+        return self.handlers.subscribe(
+            {"body": body, "requestContext": {"http": {"method": "POST"}}},
+            None)
+
+    def test_a_typo_is_refused_before_sns_is_called(self):
+        calls = []
+        self.handlers._sns = lambda: calls.append(1)
+        for bad in ("", "farmer", "farmer@", "farmer@example", "two @spaces.com"):
+            r = self._post(json.dumps({"email": bad}))
+            self.assertEqual(r["statusCode"], 400, bad)
+            self.assertFalse(json.loads(r["body"])["ok"])
+        self.assertEqual(calls, [])
+
+    def test_a_real_address_is_subscribed_by_email_and_told_to_confirm(self):
+        seen = {}
+
+        class Stub:
+            def subscribe(self, **kw):
+                seen.update(kw)
+                return {"SubscriptionArn": "pending confirmation"}
+
+        self.handlers._sns = lambda: Stub()
+        r = self._post(json.dumps({"email": "farmer@example.com"}))
+        self.assertEqual(r["statusCode"], 200)
+        body = json.loads(r["body"])
+        self.assertTrue(body["ok"])
+        self.assertIn("confirmation", body["message"].lower())
+        self.assertEqual(seen["Protocol"], "email")
+        self.assertEqual(seen["Endpoint"], "farmer@example.com")
+        self.assertEqual(seen["TopicArn"], os.environ["ALERT_TOPIC_ARN"])
+
+    def test_sns_failure_is_a_sentence_not_a_crash(self):
+        class Broken:
+            def subscribe(self, **kw):
+                raise RuntimeError("sns said no")
+
+        self.handlers._sns = lambda: Broken()
+        r = self._post(json.dumps({"email": "farmer@example.com"}))
+        self.assertEqual(r["statusCode"], 502)
+        self.assertFalse(json.loads(r["body"])["ok"])
+
+    def test_a_body_that_is_not_json_is_handled(self):
+        r = self._post("not json")
+        self.assertEqual(r["statusCode"], 400)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -45,7 +45,7 @@ changing the frost threshold, creates an **approval request** that a person has 
 | Idea and impact | One field, one night, one number the farmer acts on. The gap between the app's number and the field's number is the whole product (`frostline/decision.py`). |
 | Built on AWS | Running: EventBridge fires a Lambda every evening at 18:00 IST, the run is stored in DynamoDB, an alert would go out through SNS, and the dashboard is a static S3 site that shows the stored state. `frostline/aws/` holds the handlers, `infra/cloudformation.yaml` is the stack, `deploy.py` builds the same thing from a terminal. The handlers and the local CLI call the same `service.run`. |
 | Design and usability | One screen: tonight's level, the two numbers side by side, the advisory in Hindi, the next four nights, and why (`web/index.html`). |
-| The execution | `make demo` runs end to end in about a second, offline. `make test` runs 10 tests, including one that fails if the model stops beating the raw forecast on the held-out winters. |
+| The execution | `make demo` runs end to end in about a second, offline. `make test` runs 18 tests, including one that fails if the model stops beating the raw forecast on the held-out winters. |
 | The demo video | Under three minutes, built around one replay of 17 December 2024: the app said 5.2 °C, FrostLine said 3.3 °C, the station recorded 1.6 °C. |
 
 ## The benchmark, in full
@@ -118,7 +118,7 @@ What runs there, in the `frostline-app` CloudFormation stack (region `ap-southea
 | EventBridge `frostline-evening` | `cron(30 12 * * ? *)`, which is 18:00 Asia/Kolkata, once a night |
 | Lambda `frostline-nightly` | fetches the live Open-Meteo forecast for Hissar, predicts each of the next five nights, writes the state |
 | DynamoDB `frostline-app-FrostTable` | the run's memory: latest state, alerts sent, pending approvals |
-| SNS `frostline-app-AlertTopic` | carries a warning. No subscriber is attached yet, so nothing is mailed; adding one is a subscription, not a deploy |
+| SNS `frostline-app-AlertTopic` | carries a warning to every confirmed email subscriber; the form on the page adds one |
 | S3 `frostline-app-dashboardbucket` | the static dashboard and the `state.json` the run publishes next to it |
 
 The page offers ten districts across Haryana, Punjab, Uttar Pradesh and Madhya Pradesh. Each one carries its own
@@ -143,8 +143,32 @@ is why the demo can also be shown without any network.
 
 The page shows the SMS body the tool would send for the chosen district, and on a clear night it also shows the body
 it would have sent on a real warning night, 17 December 2024. No SMS is sent: an SMS to India costs money per
-message, so the tool does not spend it. Email alerts are wired through SNS and have no subscriber yet; adding an
-address to `frostline-app-AlertTopic` and clicking the confirmation link turns them on.
+message, so the tool does not spend it. Email is the alert path: the form on the page adds an address to
+`frostline-app-AlertTopic`, and SNS mails that address a confirmation link. Nothing is delivered until the link is
+clicked.
+
+## Subscribe by email
+
+The dashboard has one form under the alert section: an email field and a Subscribe button. It posts the address to
+the `frostline-subscribe` Lambda through its function URL, and that function calls SNS `Subscribe` on
+`frostline-app-AlertTopic` with protocol `email`. Three things are worth knowing:
+
+- **Nothing is delivered until the link is clicked.** SNS sends the address a confirmation email, and the
+  subscription stays in `PendingConfirmation` until that link is opened. The page says "check your inbox" rather
+  than claiming the address is subscribed.
+- **An address that is already subscribed is not an error.** SNS accepts it and mails a fresh confirmation link, so a
+  second attempt from the same person reads exactly like the first.
+- **A typo is refused before SNS is called.** The handler checks the shape of the address (one `@`, a dot in the
+  domain) and answers 400 with a sentence; an SNS failure answers 502 with a sentence, not a stack trace.
+
+The function runs on the same role as the rest of the stack, which carries `sns:Subscribe` on that one topic. SNS
+charges nothing for email notifications, so the whole path is inside the free allowance. To subscribe without the
+page, the same call from a terminal:
+
+```bash
+aws sns subscribe --topic-arn <TopicArn from the stack outputs> \
+  --protocol email --notification-endpoint someone@example.com
+```
 
 The cost estimate on the page is built from three published numbers, not from a guess: Hisar's wheat yield of
 4,789 kg a hectare in 2023-24 (Haryana Water Resources Atlas 2025, Annexure VI), the wheat MSP of Rs 2,425 a quintal
@@ -156,7 +180,7 @@ magnitude, from one district in one cold-wave year, not a Haryana average.
 
 ```bash
 make demo        # replay a real night offline, about a second
-make test        # 10 tests
+make test        # 18 tests
 make evaluate    # rebuild the benchmark tables
 make run         # live forecast for Hissar tonight
 make serve       # dashboard at http://localhost:8000
@@ -188,9 +212,10 @@ frostline/
   store.py             one interface, two homes: JSON files locally, DynamoDB on AWS
   service.py           one nightly run
   cli.py               demo / run / evaluate / approve / reject
-  aws/                 Lambda handlers for the scheduled job and the dashboard API
-deploy.py              one command: DynamoDB + SNS + IAM + Lambda + HTTP API + EventBridge + S3
-infra/template.yaml    the same stack as a SAM template
+  aws/                 Lambda handlers for the scheduled job, the dashboard API and the subscribe form
+deploy.py              one command: DynamoDB + SNS + IAM + Lambda + function URL + HTTP API + EventBridge + S3
+infra/cloudformation.yaml  the stack that is deployed: table, topic, three functions, their URLs, rule, bucket
+infra/template.yaml    an earlier SAM version of the same stack
 web/                   the dashboard and the state it renders
-tests/                 10 tests, including the benchmark's own regression guard
+tests/                 18 tests, including the benchmark's own regression guard
 ```

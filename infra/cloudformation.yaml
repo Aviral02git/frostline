@@ -11,7 +11,7 @@ Parameters:
     Description: Bucket that holds lambda.zip.
   ArtifactKey:
     Type: String
-    Default: lambda-v6.zip
+    Default: lambda-v9.zip
   Mode:
     Type: String
     Default: replay
@@ -83,6 +83,9 @@ Resources:
                 Resource: !GetAtt FrostTable.Arn
               - Effect: Allow
                 Action: sns:Publish
+                Resource: !Ref AlertTopic
+              - Effect: Allow
+                Action: sns:Subscribe
                 Resource: !Ref AlertTopic
               - Effect: Allow
                 Action: s3:PutObject
@@ -157,6 +160,53 @@ Resources:
       Action: lambda:InvokeFunction
       Principal: "*"
 
+  # The page's email form. Same code archive and same role as the rest of the
+  # stack; the only extra permission it needs is sns:Subscribe on the topic.
+  SubscribeFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: frostline-subscribe
+      Runtime: python3.12
+      Handler: frostline.aws.handlers.subscribe
+      Timeout: 10
+      MemorySize: 256
+      Role: !GetAtt FrostRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          ALERT_TOPIC_ARN: !Ref AlertTopic
+
+  SubscribeUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt SubscribeFunction.Arn
+      AuthType: NONE
+      Cors:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - POST
+        AllowHeaders:
+          - content-type
+        MaxAge: 3600
+
+  SubscribeUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SubscribeFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  SubscribeUrlInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SubscribeFunction
+      Action: lambda:InvokeFunction
+      Principal: "*"
+
   EveningRule:
     Type: AWS::Events::Rule
     Properties:
@@ -189,3 +239,6 @@ Outputs:
   HistoryUrl:
     Description: Alerts and approvals, read live from DynamoDB
     Value: !GetAtt HistoryUrl.FunctionUrl
+  SubscribeUrl:
+    Description: Where the page's email form posts an address
+    Value: !GetAtt SubscribeUrl.FunctionUrl

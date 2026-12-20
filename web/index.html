@@ -59,6 +59,16 @@
   .picker select { background: #0b0f14; color: var(--text); border: 1px solid var(--line);
                    border-radius: 10px; padding: 9px 12px; font-size: 15px; min-width: 240px; }
   .picker .where { color: var(--muted); font-size: 13px; }
+  .subscribe { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .subscribe input { background: #0b0f14; color: var(--text); border: 1px solid var(--line);
+                     border-radius: 10px; padding: 10px 12px; font-size: 15px; min-width: 260px; }
+  .subscribe input:focus { outline: none; border-color: var(--warn); }
+  .subscribe button { background: var(--warn); color: #12161c; border: 0; border-radius: 10px;
+                      padding: 10px 18px; font-size: 15px; font-weight: 650; cursor: pointer; }
+  .subscribe button:disabled { opacity: .6; cursor: default; }
+  .subscribe .status { flex-basis: 100%; margin: 2px 0 0; font-size: 14px; }
+  .subscribe .status.ok { color: var(--clear); }
+  .subscribe .status.bad { color: var(--warn); }
   pre.sms { background: #0b0f14; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
             font-size: 15px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; margin: 10px 0 0;
             font-family: inherit; }
@@ -148,9 +158,19 @@
     <p class="note">One alert per night. A second attempt for the same night, or a change to the frost level,
       waits for a person: it appears above as a pending approval instead of being sent.</p>
     <p class="note">No SMS is sent, and none will be: an SMS to India costs money per message, so this tool does not
-      spend it. Email alerts are wired but have no subscriber yet. Adding an address to the SNS topic
-      <code>frostline-app-AlertTopic</code> and clicking the confirmation link that arrives turns them on. That is the
-      one step left, and it is his to take.</p>
+      spend it. Email is the alert path, through the SNS topic <code>frostline-app-AlertTopic</code>.</p>
+  </section>
+
+  <section class="card subscribe-card">
+    <h2>Get the warning by email</h2>
+    <p class="note">One email on the evenings the tool expects frost at the district you pick. The address is not
+      subscribed until the confirmation link SNS sends is clicked.</p>
+    <form class="subscribe" id="subscribe" novalidate>
+      <input type="email" id="sub-email" name="email" placeholder="you@example.com"
+             autocomplete="email" aria-label="Email address" required>
+      <button type="submit" id="sub-button">Subscribe</button>
+      <p class="status" id="sub-status" role="status" aria-live="polite"></p>
+    </form>
   </section>
 
   <section class="card impact">
@@ -217,11 +237,53 @@ async function loadState() {
   try { return await getJSON('./state.json'); } catch (e) { return null; }
 }
 
-async function loadHistoryUrl() {
-  try {
-    const cfg = await getJSON('./config.json');
-    return cfg.historyUrl || cfg.apiUrl || null;
-  } catch (e) { return null; }
+async function loadConfig() {
+  try { return await getJSON('./config.json'); } catch (e) { return {}; }
+}
+
+function setupSubscribe(cfg) {
+  const url = cfg && cfg.subscribeUrl;
+  const form = document.getElementById('subscribe');
+  if (!form) return;
+  if (!url) { form.hidden = true; return; }
+  const field = document.getElementById('sub-email');
+  const button = document.getElementById('sub-button');
+  const status = document.getElementById('sub-status');
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const email = field.value.trim();
+    status.className = 'status';
+    status.textContent = '';
+    if (!email) {
+      status.className = 'status bad';
+      status.textContent = 'Type an email address first.';
+      return;
+    }
+    button.disabled = true;
+    try {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify({email}),
+      });
+      let d = {};
+      try { d = await r.json(); } catch (e) { d = {}; }
+      if (r.ok && d.ok) {
+        status.className = 'status ok';
+        status.textContent = d.message ||
+          `Confirmation link sent to ${email}. The warning starts once you click it.`;
+        form.reset();
+      } else {
+        status.className = 'status bad';
+        status.textContent = d.error || 'That did not go through. Try again in a minute.';
+      }
+    } catch (e) {
+      status.className = 'status bad';
+      status.textContent = 'Could not reach the subscribe service. Check your connection and try again.';
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
 
 function renderCard(d) {
@@ -363,13 +425,15 @@ function renderBenchmark(b) {
 }
 
 (async () => {
-  const [s, histUrl, bench] = await Promise.all([
+  const [s, cfg, bench] = await Promise.all([
     loadState(),
-    loadHistoryUrl(),
+    loadConfig(),
     getJSON('./benchmark.json').catch(() => null),
   ]);
+  const histUrl = cfg.historyUrl || cfg.apiUrl || null;
   renderState(s);
   renderBenchmark(bench);
+  setupSubscribe(cfg);
 
   // Three sources, best first: the live endpoint, the copy the run publishes
   // next to this page, then the snapshot inside state.json.
